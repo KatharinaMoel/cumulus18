@@ -1,6 +1,6 @@
 """Eine Submission-CSV hochladen und den Validierungswert in outputs/leaderboard.csv eintragen.
 
-python -m src.submit outputs/submission_resnet18+dinov2_vits14.csv --note "ResNet18+DINOv2, CV 0,880"
+python -m src.submit outputs/submission_resnet18_rot4+dinov2_vits14_rot4.csv --note "ResNet18+DINOv2 rot4-TTA, CV 0,896"
 python -m src.submit outputs/submission_resnet18.csv --dry-run    # nur prüfen, nichts hochladen
 
 Jeder erfolgreiche Upload zählt als eine der Abgaben (gewertet: beste der letzten 10).

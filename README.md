@@ -61,10 +61,16 @@ Leaderboard-Wert auf dem Validierungssplit.
 |---|---|---|---|
 | ResNet18 | 512 | 0,848 | 0,834 |
 | DINOv2 ViT-S/14 | 384 | 0,879 | 0,868 |
-| **ResNet18 + DINOv2** | 896 | 0,890 | **0,880** |
+| ResNet18 + DINOv2 | 896 | 0,890 | 0,880 |
+| DINOv2, Rotations-TTA ×4 | 384 | 0,893 | 0,881 |
+| **ResNet18 + DINOv2, Rotations-TTA ×4** (Standard) | 896 | 0,907 | **0,896** |
 
 Unterschiede unter etwa 0,015 gelten als Rauschen. Der Abstand der Kombination zu ResNet18 allein liegt
 mit rund 4,6 Punkten deutlich darüber, der zu DINOv2 allein mit rund 1,2 Punkten nicht.
+
+Rotations-TTA (Tag-Zusatz `_rot4`): Jedes Bild wird um 0°, 90°, 180° und 270° gedreht, die vier Embeddings
+werden gemittelt. Die Fisheye-Aufnahmen haben keine Vorzugsrichtung, deshalb wirkt das wie Rauschunterdrückung.
+Gegenüber der Kombination ohne TTA bringt es +1,6 Punkte bei deutlich kleinerer Streuung (± 0,001 statt ± 0,004).
 
 ## Ergebnis (gruppierte CV mit 100 Gruppen, ResNet18 + DINOv2, Seed 42)
 

@@ -22,5 +22,6 @@ CLASSES = {
 
 IMG_SIZE = 224
 # "resnet18", "efficientnet_b0", "dinov2_vits14"; Kombination mit "+": "resnet18+dinov2_vits14"
-BACKBONE = os.environ.get("BACKBONE", "resnet18+dinov2_vits14")  # beste gruppierte CV: 0,880 (outputs/backbone_compare.csv)
+# Zusatz "_rotN": Rotations-TTA, Embedding gemittelt über N Drehungen (src/features.py)
+BACKBONE = os.environ.get("BACKBONE", "resnet18_rot4+dinov2_vits14_rot4")  # beste gruppierte CV: 0,896 (outputs/backbone_compare.csv)
 SEED = 42
