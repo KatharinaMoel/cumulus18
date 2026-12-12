@@ -1,2 +1,2 @@
-time,backbone,model,f1_macro,f1_weighted
-2026-12-12T13:50:24,resnet18,logreg_C0.5_balanced,0.8414806047643169,0.8692896172280791
+time,backbone,cv,model,f1_macro,f1_weighted
+2026-12-12T14:05:57,resnet18,group100,logreg_alpha2_balanced,0.8282546575517616,0.8545522709255361

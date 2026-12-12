@@ -12,7 +12,7 @@ from .train import make_model
 def main():
     tag = config.BACKBONE
     X = np.load(config.OUT_DIR / f"X_train_{tag}.npy")
-    y = pd.read_csv(config.OUT_DIR / "train_meta.csv")["label"].astype(str).values
+    y = pd.read_csv(config.OUT_DIR / "train_meta.csv")["label"].astype(int).values
     model = make_model().fit(X, y)
     parts = []
     for split in ("val", "test"):

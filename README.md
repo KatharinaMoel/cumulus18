@@ -20,18 +20,43 @@ Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist
    Merkmalsvektor um.
 2. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`,
    weil die Klassen 1 und 6 nur etwa 60 Trainingsbilder haben.
-3. **Bewertung:** stratifizierte 5-fach-Kreuzvalidierung auf den 1.381 Trainingsbildern.
+3. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
+   Trainingsbildern, siehe unten.
 
 Warum dieser Aufbau: siehe [`docs/RESEARCH.md`](docs/RESEARCH.md) (Literaturstand und abgeleitete Regeln).
 
-## Ergebnis (Kreuzvalidierung, ResNet18)
+## Validierung
+
+Der offizielle Split ist laut Starter-Notebook nach Beobachtungstag gruppiert. Die Bild-IDs verraten
+die Tage aber nicht. Bilder desselben Tages ähneln sich stark (Licht, Dunst, Wolkenlage), deshalb
+schönt eine zufällige CV das Ergebnis. `src/cv.py` bildet deshalb **Ersatz-Tage**: KMeans auf den
+L2-normierten Embeddings (Standard: 100 Gruppen). Jede Gruppe kommt als Ganzes in genau einen Fold.
+`macro_f1` rechnet wie das Leaderboard, über alle 7 Klassen.
+
+Wie stark die zufällige CV schönt, misst `src/cv_compare.py` (Mittel über 3 Seeds, `outputs/cv_compare.csv`):
+
+| Folds | Macro-F1 | Std |
+|---|---|---|
+| zufällig | 0,848 | 0,006 |
+| 300 Gruppen | 0,839 | 0,003 |
+| 150 Gruppen | 0,842 | 0,010 |
+| 100 Gruppen | 0,834 | 0,007 |
+| 50 Gruppen | 0,835 | 0,006 |
+| 25 Gruppen | 0,845 | 0,002 |
+
+Gruppiert liegt der Wert also nur etwa 0,5–1,5 Punkte unter der zufälligen CV, und das ohne klaren
+Trend über die Gruppenzahl. Entweder trennen die Ersatz-Tage echte Tage nur unvollständig, oder der
+Tag-Effekt ist für dieses Modell klein. Welches von beidem zutrifft, zeigt erst der Vergleich mit dem
+Leaderboard-Wert auf dem Validierungssplit.
+
+## Ergebnis (gruppierte CV mit 100 Gruppen, ResNet18, Seed 42)
 
 | Macro-F1 | Weighted-F1 |
 |---|---|
-| **0,841** | 0,869 |
+| **0,828** | 0,855 |
 
-F1 pro Klasse: 0 → 0,94 · 1 → 0,86 · 2 → 0,72 · 3 → 0,89 · 4 → 0,90 · 5 → 0,84 · 6 → 0,74.
-Am häufigsten verwechselt werden Stratocumulus (3) und Cumulus (2).
+F1 pro Klasse: 0 → 0,92 · 1 → 0,81 · 2 → 0,71 · 3 → 0,88 · 4 → 0,86 · 5 → 0,83 · 6 → 0,78.
+Am häufigsten verwechselt werden Stratocumulus (3) und Cumulus (2), danach Stratocumulus und Stratus (4).
 Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiments.csv`.
 
 ## Einrichtung
@@ -73,7 +98,8 @@ data/
 
 ```bash
 python -m src.features   # Embeddings → outputs/X_{train,val,test}_<backbone>.npy + *_meta.csv
-python -m src.train      # 5-fach-CV, schreibt cv_metrics.json, hängt Zeile an experiments.csv an
+python -m src.train      # gruppierte 5-fach-CV, schreibt cv_metrics.json, hängt Zeile an experiments.csv an
+python -m src.cv_compare # optional: zufällige vs. gruppierte CV → outputs/cv_compare.csv
 python -m src.predict    # Fit auf allen Trainingsdaten → outputs/submission_<backbone>.csv
 ```
 
@@ -88,9 +114,11 @@ src/
 ├── config.py     # Pfade, Klassen, Backbone, Seed
 ├── data.py       # Manifest laden, RGBA → RGB, optionale Kreismaske
 ├── features.py   # CNN-Embeddings berechnen und cachen
-├── train.py      # Klassifikator + Kreuzvalidierung
+├── cv.py         # Ersatz-Tage (KMeans), gruppierte Folds, offizielle Macro-F1
+├── cv_compare.py # zufällige vs. gruppierte CV im Vergleich
+├── train.py      # Klassifikator + Kreuzvalidierung (N_GROUPS = 100; None = zufällig)
 └── predict.py    # finale Submission
 docs/             # Literaturrecherche
-outputs/          # Metriken, Metadaten, Submission (.npy-Caches sind per .gitignore ausgeschlossen)
+outputs/          # Metriken, Metadaten, Submission, ResNet18-Embeddings (.npy)
 skyclass_starter.ipynb   # Starter-Notebook der Veranstalter (Download, Beispiele, Abgabe)
 ```
