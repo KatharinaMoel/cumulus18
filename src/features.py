@@ -27,6 +27,13 @@ def build_backbone(name: str):
         w = models.EfficientNet_B0_Weights.DEFAULT
         m = models.efficientnet_b0(weights=w)
         m.classifier = torch.nn.Identity()
+    elif name == "convnext_small":
+        w = models.ConvNeXt_Small_Weights.DEFAULT
+        m = models.convnext_small(weights=w)
+        m.classifier[2] = torch.nn.Identity()  # LayerNorm + Flatten bleiben, 768 Werte
+    elif name.endswith("_pstat") and name.startswith("dinov2_"):
+        # Patch-Statistik (Idee aus dem Team18-Ansatz): Mittel + Std der Patch-Tokens im Himmelskreis
+        m = PatchStat(torch.hub.load("facebookresearch/dinov2", name.removesuffix("_pstat")))
     elif name.startswith("dinov2_"):
         # Lädt Code + Gewichte von facebookresearch/dinov2 (GitHub), danach aus ~/.cache/torch/hub.
         # Ausgabe: CLS-Token, 384 Dim. bei vits14. 224 px = 16x16 Patches à 14 px.
@@ -34,6 +41,22 @@ def build_backbone(name: str):
     else:
         raise ValueError(name)
     return m.eval()
+
+
+class PatchStat(torch.nn.Module):
+    """Mittel und Standardabweichung der normierten Patch-Tokens, nur Patches im Fisheye-Kreis."""
+
+    def __init__(self, vit):
+        super().__init__()
+        self.vit = vit
+
+    def forward(self, x):
+        t = self.vit.forward_features(x)["x_norm_patchtokens"]  # (B, N, D)
+        g = int(t.shape[1] ** 0.5)
+        c = (torch.arange(g) + 0.5) / g - 0.5
+        inside = ((c[:, None] ** 2 + c[None, :] ** 2) <= 0.25).flatten()  # Kreis mit Radius 1/2 Bildbreite
+        t = t[:, inside]
+        return torch.cat([t.mean(1), t.std(1)], dim=1)
 
 
 TF = transforms.Compose([
