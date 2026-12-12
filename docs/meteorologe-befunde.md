@@ -27,7 +27,15 @@ LogReg, Seed 0) so eingeordnet:
 - 9 von 40 sicheren Fehlern sind laut Meteorologe Label-Fehler, 9 weitere Grenzfälle.
 - Gewertet wird gegen die Original-Labels. Ein Teil der verbleibenden Fehler ist deshalb kein Modellfehler,
   und 100 % auf diesem Datensatz sind unplausibel.
-- Effekt der Korrekturen auf die CV und automatisches Bereinigen (Confident Learning): siehe unten, sobald gemessen.
+- **Korrekturen ins Training übernommen** (9 Labels geändert, 9 Grenzfälle entfernt), fair gemessen gegen die
+  Original-Labels, 3 Seeds, Standardmodell: **0,9176 ± 0,002 statt 0,9183 ± 0,003, kein Gewinn**
+  (`outputs/relabel_compare.csv`, `src/relabel_cv.py`). 18 von 1381 Bildern sind zu wenig, um messbar zu wirken.
+  Zudem enthalten auch die Wertungsdaten falsche Labels.
+- **Confident Learning** (automatische Schätzung, 2 von 3 Seeds, LogReg): etwa 2 % der Trainingslabels verdächtig
+  (26–33 von 1381), 40–45 % davon in Stratocumulus/Altostratus, Clear sky sauber. Ob automatisches Entfernen hilft,
+  konnte der faire, verschachtelte Test vor Abgabeschluss nicht mehr klären.
+- Die CV-Baseline schwankt allein zwischen zwei Seeds um etwa 0,02. Leaderboard-Unterschiede unter etwa 0,02 sind
+  deshalb kaum aussagekräftig.
 
 ## 3. Wolken nur am Rand, Mitte fast frei
 
