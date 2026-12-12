@@ -27,9 +27,10 @@ Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist
 3. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`, weil die
    Klassen 1 und 6 nur etwa 60 Trainingsbilder haben. Regularisierung `alpha=32` (= 1/C, `ALPHA` in `src/train.py`).
 
-**Standard = eingereichtes Modell:** `BACKBONE=resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads` (1375 Werte),
-`alpha=32`, Validation-Leaderboard **0,9551** (Platz 9). `python -m src.predict` erzeugt genau diese Submission
-(geprüft: Datei byte-gleich mit der hochgeladenen). Vorgänger ohne Quadranten: 0,9377.
+**Standard = bestes eingereichtes Modell:** `BACKBONE=resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads+resnet18_quads`
+(1887 Werte), Klassifikator `CLF=vote` (Soft-Voting aus LogReg `alpha=32` und SVM mit RBF-Kern, `C=3`),
+Validation-Leaderboard **0,9588**. `python -m src.predict` erzeugt genau diese Submission (geprüft: byte-gleich).
+Verlauf auf dem Leaderboard: 0,9377 (ohne Quadranten) → 0,9551 (+ DINOv2-Quadranten) → 0,9571 (+ ResNet18-Quadranten) → 0,9588 (Soft-Voting).
 Andere Varianten über die Umgebungsvariablen `BACKBONE` und `ALPHA`, z. B. `BACKBONE=resnet18 ALPHA=2`.
 4. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
    Trainingsbildern, siehe unten.
@@ -108,6 +109,7 @@ Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiment
 | `alpha` 8–128 | 0,907–0,911 | flach, 32 bleibt | `outputs/alpha_quads_compare.csv` |
 | SVM (RBF) statt LogReg | 0,896–0,907 | schlechter | `outputs/clf_compare.csv` |
 | Soft-Voting LogReg + SVM | 0,916 | +0,005, unter der Rauschgrenze | `outputs/clf_compare.csv` |
+| Soft-Voting auf Basis + beide Quadranten (jetzt Standard) | 0,918 statt 0,912 | Leaderboard 0,9571 → 0,9588 | – |
 
 ## Einrichtung
 

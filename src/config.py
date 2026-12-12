@@ -24,7 +24,9 @@ IMG_SIZE = 224
 # "resnet18", "efficientnet_b0", "dinov2_vits14"; Kombination mit "+": "resnet18+dinov2_vits14"
 # Zusatz "_rotN": Rotations-TTA, Embedding gemittelt über N Drehungen (src/features.py)
 # "phys": physikalische Bildmerkmale aus src/physical.py (95 Werte)
-# Standard = eingereichtes Modell (Validation-Leaderboard 0,9551): TTA-Embeddings + phys + DINOv2-Quadranten, LogReg alpha=32
+# Standard = bestes eingereichtes Modell (Validation-Leaderboard 0,9588 mit CLF=vote aus src/train.py; mit CLF=logreg 0,9571):
+# TTA-Embeddings + phys + Quadranten von DINOv2 und ResNet18
+# Davor: "...+phys+dinov2_vits14_quads" (0,9551)
 # Vorher: "resnet18_rot4+dinov2_vits14_rot4+phys" (Leaderboard 0,9377)
-BACKBONE = os.environ.get("BACKBONE", "resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads")
+BACKBONE = os.environ.get("BACKBONE", "resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads+resnet18_quads")
 SEED = 42

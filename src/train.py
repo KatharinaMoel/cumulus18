@@ -30,7 +30,7 @@ def load_X(split: str, tag: str = config.BACKBONE) -> np.ndarray:
 ALPHA = float(os.environ.get("ALPHA", 32))  # Regularisierung (= 1/C); 32 = eingereichtes Modell, vorher 2
 
 
-CLF = os.environ.get("CLF", "logreg")  # "logreg" (Standard) oder "vote" = Soft-Voting LogReg + SVM (RBF, C=3)
+CLF = os.environ.get("CLF", "vote")  # "vote" (Standard, Leaderboard 0,9588) = Soft-Voting LogReg + SVM (RBF, C=3); "logreg" = nur LogReg
 
 
 def make_model():
