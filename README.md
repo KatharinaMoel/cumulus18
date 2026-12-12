@@ -121,7 +121,13 @@ python -m src.train      # gruppierte 5-fach-CV, schreibt cv_metrics.json, häng
 python -m src.cv_compare # optional: zufällige vs. gruppierte CV → outputs/cv_compare.csv
 python -m src.compare_backbones resnet18 dinov2_vits14 resnet18+dinov2_vits14   # optional → outputs/backbone_compare.csv
 python -m src.predict    # Fit auf allen Trainingsdaten → outputs/submission_<backbone>.csv
+python -m src.submit outputs/submission_<backbone>.csv --note "…"   # hochladen, Wert → outputs/leaderboard.csv
 ```
+
+`src.submit` prüft die CSV vor dem Upload (352 Zeilen, IDs wie `sample_submission.csv`, Klassen 0–6),
+fragt nach und bricht ab, wenn genau diese Vorhersagen schon in `outputs/leaderboard.csv` stehen.
+`--dry-run` prüft nur. Jeder Upload verbraucht eine Abgabe, gewertet wird die beste der letzten 10.
+Das Passwort kommt aus `TEAM_PASSWORD` bzw. `.env`.
 
 Die Submission enthält Validierung und Test zusammen (175 + 177 = 352 Zeilen, Spalten
 `image_id,prediction`) in der Reihenfolge von `data/sample_submission.csv`.
@@ -139,6 +145,7 @@ src/
 ├── compare_backbones.py # Backbones mit gleichen Folds vergleichen
 ├── train.py      # Klassifikator + Kreuzvalidierung (N_GROUPS = 100; None = zufällig)
 ├── predict.py    # finale Submission
+├── submit.py     # Submission hochladen, Validierungswert in outputs/leaderboard.csv
 └── error_gallery.py # HTML-Fehlergalerie der CV-Fehler → review/fehler_galerie.html
 docs/             # Literaturrecherche
 outputs/          # Metriken, Metadaten, Submissions, Embeddings (.npy) für ResNet18 und DINOv2
