@@ -22,5 +22,8 @@ CLASSES = {
 
 IMG_SIZE = 224
 # "resnet18", "efficientnet_b0", "dinov2_vits14"; Kombination mit "+": "resnet18+dinov2_vits14"
-BACKBONE = os.environ.get("BACKBONE", "resnet18+dinov2_vits14")  # beste gruppierte CV: 0,880 (outputs/backbone_compare.csv)
+# Zusatz "_rotN": Rotations-TTA, Embedding gemittelt über N Drehungen (src/features.py)
+# "phys": physikalische Bildmerkmale aus src/physical.py (95 Werte)
+# Standard = eingereichtes Modell (Validation-Leaderboard 0,9377): TTA-Embeddings + phys, LogReg alpha=32
+BACKBONE = os.environ.get("BACKBONE", "resnet18_rot4+dinov2_vits14_rot4+phys")
 SEED = 42

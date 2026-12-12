@@ -2,11 +2,17 @@
 
 python -m src.features                            # train, val, test mit config.BACKBONE
 BACKBONE=dinov2_vits14 python -m src.features     # anderer Backbone
+BACKBONE=dinov2_vits14_rot4 python -m src.features  # Rotations-TTA: Mittel über 4 Drehungen
+
+Zusatz "_rotN" am Tag: Embedding = Mittelwert über N gleichmäßige Drehungen um die Bildmitte
+(Fisheye-Kreis zentriert). Vielfache von 90° sind verlustfrei (Pixel-Transposition), andere
+Winkel werden bilinear gedreht, der Rand bleibt schwarz wie die Fisheye-Maske.
 """
 import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
+from PIL import Image
 from tqdm import tqdm
 
 from . import config, data
@@ -37,21 +43,44 @@ TF = transforms.Compose([
 ])
 
 
+def parse_tag(tag: str) -> tuple[str, int]:
+    """"dinov2_vits14_rot4" -> ("dinov2_vits14", 4); ohne Zusatz -> (tag, 1)."""
+    base, sep, n = tag.rpartition("_rot")
+    return (base, int(n)) if sep and n.isdigit() else (tag, 1)
+
+
+_TRANSPOSE = {90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_270}
+
+
+def rotate(img: Image.Image, angle: float) -> Image.Image:
+    a = angle % 360
+    if a == 0:
+        return img
+    if a in _TRANSPOSE:
+        return img.transpose(_TRANSPOSE[a])
+    return img.rotate(a, resample=Image.Resampling.BILINEAR, fillcolor=(0, 0, 0))
+
+
 class ImgDS(Dataset):
-    def __init__(self, paths):
+    def __init__(self, paths, angle: float = 0.0):
         self.paths = list(paths)
+        self.angle = angle
 
     def __len__(self):
         return len(self.paths)
 
     def __getitem__(self, i):
-        return TF(data.load_image(self.paths[i]))
+        return TF(rotate(data.load_image(self.paths[i]), self.angle))
 
 
 @torch.no_grad()
-def embed(paths, model, batch=64) -> np.ndarray:
-    dl = DataLoader(ImgDS(paths), batch_size=batch, num_workers=8)
-    return np.concatenate([model(x).numpy() for x in tqdm(dl)])
+def embed(paths, model, n_rot: int = 1, batch=64) -> np.ndarray:
+    """Embeddings, bei n_rot > 1 gemittelt über n_rot gleichmäßige Drehungen."""
+    out = 0
+    for k in range(n_rot):
+        dl = DataLoader(ImgDS(paths, 360 * k / n_rot), batch_size=batch, num_workers=8)
+        out = out + np.concatenate([model(x).numpy() for x in tqdm(dl, desc=f"rot {k + 1}/{n_rot}")])
+    return out / n_rot
 
 
 def main():
@@ -64,11 +93,15 @@ def main():
     for split, df in splits.items():
         df.drop(columns="path").to_csv(config.OUT_DIR / f"{split}_meta.csv", index=False)
     for tag in config.BACKBONE.split("+"):
+        if tag == "phys":  # keine Netz-Embeddings, kommen aus src/physical.py
+            print("== phys: übersprungen, erzeugen mit python -m src.physical")
+            continue
         print(f"== {tag}")
-        model = build_backbone(tag)
-        np.save(config.OUT_DIR / f"X_train_{tag}.npy", embed(tr["path"], model))
+        base, n_rot = parse_tag(tag)
+        model = build_backbone(base)
+        np.save(config.OUT_DIR / f"X_train_{tag}.npy", embed(tr["path"], model, n_rot))
         for split, df in splits.items():
-            np.save(config.OUT_DIR / f"X_{split}_{tag}.npy", embed(df["path"], model))
+            np.save(config.OUT_DIR / f"X_{split}_{tag}.npy", embed(df["path"], model, n_rot))
             print(f"{split}: {len(df)} Bilder")
 
 

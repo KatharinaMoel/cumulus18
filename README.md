@@ -18,11 +18,17 @@ Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist
 1. **Embeddings:** Zwei eingefrorene, vortrainierte Netze wandeln jedes Bild (224×224, RGBA → RGB
    auf schwarzem Grund) in Merkmalsvektoren um: das CNN **ResNet18** (ImageNet, 512 Werte) und der
    selbstüberwacht trainierte Vision Transformer **DINOv2 ViT-S/14** (384 Werte). Beide Vektoren
-   werden nebeneinandergehängt (896 Werte). Einstellbar über `BACKBONE` in `src/config.py` oder als
-   Umgebungsvariable, z. B. `BACKBONE=resnet18`.
-2. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`,
-   weil die Klassen 1 und 6 nur etwa 60 Trainingsbilder haben.
-3. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
+   werden nebeneinandergehängt. Beide Netze sehen jedes Bild in 4 Drehungen, die Embeddings werden
+   gemittelt (Rotations-TTA, Zusatz `_rot4`).
+2. **Physikalische Merkmale:** `src/physical.py` berechnet 95 Werte ohne neuronales Netz: Blau/Rot-Verhältnis,
+   Bedeckungsgrad, Zahl und Größe der Wolkenflächen, Textur (Tag `phys`).
+3. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`, weil die
+   Klassen 1 und 6 nur etwa 60 Trainingsbilder haben. Regularisierung `alpha=32` (= 1/C, `ALPHA` in `src/train.py`).
+
+**Standard = eingereichtes Modell:** `BACKBONE=resnet18_rot4+dinov2_vits14_rot4+phys` (991 Werte), `alpha=32`,
+Validation-Leaderboard **0,9377**. `python -m src.predict` erzeugt genau diese Submission (geprüft: 352/352 Zeilen gleich).
+Andere Varianten über die Umgebungsvariablen `BACKBONE` und `ALPHA`, z. B. `BACKBONE=resnet18 ALPHA=2`.
+4. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
    Trainingsbildern, siehe unten.
 
 Warum dieser Aufbau: siehe [`docs/RESEARCH.md`](docs/RESEARCH.md) (Literaturstand und abgeleitete Regeln).
@@ -61,20 +67,30 @@ Leaderboard-Wert auf dem Validierungssplit.
 |---|---|---|---|
 | ResNet18 | 512 | 0,848 | 0,834 |
 | DINOv2 ViT-S/14 | 384 | 0,879 | 0,868 |
-| **ResNet18 + DINOv2** | 896 | 0,890 | **0,880** |
+| ResNet18 + DINOv2 | 896 | 0,890 | 0,880 |
+| DINOv2, Rotations-TTA ×4 | 384 | 0,893 | 0,881 |
+| **ResNet18 + DINOv2, Rotations-TTA ×4** | 896 | 0,907 | **0,896** |
 
 Unterschiede unter etwa 0,015 gelten als Rauschen. Der Abstand der Kombination zu ResNet18 allein liegt
 mit rund 4,6 Punkten deutlich darüber, der zu DINOv2 allein mit rund 1,2 Punkten nicht.
 
-## Ergebnis (gruppierte CV mit 100 Gruppen, ResNet18 + DINOv2, Seed 42)
+Rotations-TTA (Tag-Zusatz `_rot4`): Jedes Bild wird um 0°, 90°, 180° und 270° gedreht, die vier Embeddings
+werden gemittelt. Die Fisheye-Aufnahmen haben keine Vorzugsrichtung, deshalb wirkt das wie Rauschunterdrückung.
+Gegenüber der Kombination ohne TTA bringt es +1,6 Punkte bei deutlich kleinerer Streuung (± 0,001 statt ± 0,004).
 
-| Macro-F1 | Weighted-F1 |
-|---|---|
-| **0,875** | 0,897 |
+Die Werte dieser Tabelle stammen aus Läufen mit `alpha=2`.
 
-F1 pro Klasse: 0 → 0,94 · 1 → 0,89 · 2 → 0,76 · 3 → 0,91 · 4 → 0,91 · 5 → 0,89 · 6 → 0,81.
-Am häufigsten verwechselt werden Stratocumulus (3) und Cumulus (2), danach Stratocumulus und Stratus (4).
-Mit ResNet18 allein lag dieser Lauf bei 0,828.
+## Ergebnis des Standardmodells (gruppierte CV mit 100 Gruppen, Seed 42)
+
+| Modell | Macro-F1 (CV) | Weighted-F1 (CV) | Validation-Leaderboard |
+|---|---|---|---|
+| ResNet18 + DINOv2, TTA ×4, + phys, `alpha=32` | **0,900** | 0,918 | **0,9377** |
+
+F1 pro Klasse: 0 → 0,95 · 1 → 0,89 · 2 → 0,86 · 3 → 0,93 · 4 → 0,92 · 5 → 0,90 · 6 → 0,83.
+Am häufigsten verwechselt werden Stratocumulus (3) und Stratus (4), danach Stratocumulus und Cumulus (2)
+sowie Cirrus (5) und Clear sky (0). Zum Vergleich in demselben Protokoll: ResNet18 allein 0,828,
+ResNet18 + DINOv2 mit TTA ohne Physik (`alpha=2`) 0,899. Die Physik-Merkmale bringen in der CV also kaum
+messbaren Gewinn. Der Leaderboard-Wert liegt deutlich über der CV, die gruppierte CV ist damit eher vorsichtig.
 Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiments.csv`.
 
 ## Einrichtung
@@ -117,6 +133,7 @@ data/
 
 ```bash
 python -m src.features   # Embeddings je Backbone → outputs/X_{train,val,test}_<backbone>.npy + *_meta.csv
+python -m src.physical   # physikalische Merkmale → outputs/X_{train,val,test}_phys.npy
 python -m src.train      # gruppierte 5-fach-CV, schreibt cv_metrics.json, hängt Zeile an experiments.csv an
 python -m src.cv_compare # optional: zufällige vs. gruppierte CV → outputs/cv_compare.csv
 python -m src.compare_backbones resnet18 dinov2_vits14 resnet18+dinov2_vits14   # optional → outputs/backbone_compare.csv
@@ -146,6 +163,9 @@ src/
 ├── train.py      # Klassifikator + Kreuzvalidierung (N_GROUPS = 100; None = zufällig)
 ├── predict.py    # finale Submission
 ├── submit.py     # Submission hochladen, Validierungswert in outputs/leaderboard.csv
+├── physical.py   # physikalische Bildmerkmale (Tag phys)
+├── compare_phys.py   # Vergleich mit/ohne Physik → outputs/phys_compare.csv
+├── dashboard_data.py # Daten fürs LightningChart-Dashboard → outputs/dashboard/
 └── error_gallery.py # HTML-Fehlergalerie der CV-Fehler → review/fehler_galerie.html
 docs/             # Literaturrecherche
 outputs/          # Metriken, Metadaten, Submissions, Embeddings (.npy) für ResNet18 und DINOv2

@@ -3,6 +3,7 @@
 python -m src.train
 """
 import json
+import os
 from datetime import datetime
 
 import numpy as np
@@ -24,9 +25,12 @@ def load_X(split: str, tag: str = config.BACKBONE) -> np.ndarray:
     return np.hstack([np.load(config.OUT_DIR / f"X_{split}_{t}.npy") for t in tag.split("+")])
 
 
+ALPHA = float(os.environ.get("ALPHA", 32))  # Regularisierung (= 1/C); 32 = eingereichtes Modell, vorher 2
+
+
 def make_model():
     return make_pipeline(StandardScaler(),
-                         LogisticRegression(max_iter=3000, alpha=2.0, class_weight="balanced"))  # alpha = 1/C
+                         LogisticRegression(max_iter=3000, alpha=ALPHA, class_weight="balanced"))
 
 
 def main():
@@ -38,7 +42,7 @@ def main():
     labels = list(range(len(config.CLASSES)))
     res = {
         "time": datetime.now().isoformat(timespec="seconds"),
-        "backbone": tag, "cv": f"group{N_GROUPS}" if N_GROUPS else "random", "model": "logreg_alpha2_balanced",
+        "backbone": tag, "cv": f"group{N_GROUPS}" if N_GROUPS else "random", "model": f"logreg_alpha{ALPHA:g}_balanced",
         "f1_macro": macro_f1(y, pred),  # offizielle Wettbewerbsmetrik
         "f1_weighted": f1_score(y, pred, average="weighted"),
     }
