@@ -8,11 +8,13 @@ from datetime import datetime
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import VotingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
 
 from . import config
 from .cv import macro_f1, splits
@@ -28,9 +30,19 @@ def load_X(split: str, tag: str = config.BACKBONE) -> np.ndarray:
 ALPHA = float(os.environ.get("ALPHA", 32))  # Regularisierung (= 1/C); 32 = eingereichtes Modell, vorher 2
 
 
+CLF = os.environ.get("CLF", "logreg")  # "logreg" (Standard) oder "vote" = Soft-Voting LogReg + SVM (RBF, C=3)
+
+
 def make_model():
-    return make_pipeline(StandardScaler(),
-                         LogisticRegression(max_iter=3000, alpha=ALPHA, class_weight="balanced"))
+    lr = make_pipeline(StandardScaler(),
+                       LogisticRegression(max_iter=3000, alpha=ALPHA, class_weight="balanced"))
+    if CLF == "logreg":
+        return lr
+    if CLF == "vote":  # CV 0,916 gegenüber 0,910 (3 Seeds, outputs/clf_compare.csv), unter der Rauschgrenze
+        svc = make_pipeline(StandardScaler(), SVC(C=3, kernel="rbf", class_weight="balanced",
+                                                  probability=True, random_state=0))
+        return VotingClassifier([("lr", lr), ("svc", svc)], voting="soft")
+    raise ValueError(f"CLF={CLF!r}")
 
 
 def main():
@@ -42,7 +54,7 @@ def main():
     labels = list(range(len(config.CLASSES)))
     res = {
         "time": datetime.now().isoformat(timespec="seconds"),
-        "backbone": tag, "cv": f"group{N_GROUPS}" if N_GROUPS else "random", "model": f"logreg_alpha{ALPHA:g}_balanced",
+        "backbone": tag, "cv": f"group{N_GROUPS}" if N_GROUPS else "random", "model": f"{CLF}_alpha{ALPHA:g}_balanced",
         "f1_macro": macro_f1(y, pred),  # offizielle Wettbewerbsmetrik
         "f1_weighted": f1_score(y, pred, average="weighted"),
     }
