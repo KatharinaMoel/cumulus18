@@ -32,7 +32,7 @@ Eigene CNNs (CloudNet, DeepCloud) oder auf ImageNet vortrainierte Netze, eingefr
 
 | Regel | Beleg |
 |---|---|
-| Eingefrorene vortrainierte Embeddings + linearer Klassifikator als Kern | Bou Dagher 2026; eigene CV: 0,841 Macro-F1 mit ResNet18 |
+| Eingefrorene vortrainierte Embeddings + linearer Klassifikator als Kern | Bou Dagher 2026; eigene gruppierte CV: 0,834 Macro-F1 mit ResNet18 (Mittel über 3 Seeds, `outputs/cv_compare.csv`) |
 | Klassengewichte bzw. Ausgleich der Klassen sind Pflicht (Macro-F1, Klassen 1 und 6 mit ~60 Bildern) | Wettbewerbsregeln; eigene Daten |
 | Klassen 2 (Cu) und 6 (Ac/Cc) besonders im Blick behalten, ebenso Sc gegen Cb | Heinle 2010 Tab. 5; Bou Dagher 2026; eigene CV |
 | Farb- und Texturmerkmale (R/B, GLCM, LBP) als günstige, erklärbare Ergänzung | Heinle 2010; Cheng & Yu 2015 |

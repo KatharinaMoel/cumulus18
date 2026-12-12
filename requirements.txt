@@ -1,10 +1,13 @@
-# torch/torchvision CPU: uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-torch
-torchvision
-scikit-learn
-pandas
-numpy
-pillow
-tqdm
-umap-learn
-lightningchart
+# Getestet mit Python 3.15.2. Versionen fest, damit ein frischer Klon gleich rechnet.
+# torch/torchvision CPU: uv pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+torchvision==0.29.2
+scikit-learn==1.10.0   # >= 1.10 nötig: train.py nutzt LogisticRegression(alpha=...)
+pandas==3.1.2
+numpy==2.5.4
+pillow==13.0.0
+matplotlib==3.11.2
+requests==2.34.2
+tqdm==4.70.1
+umap-learn==0.6.0
+lightningchart==2.2.1

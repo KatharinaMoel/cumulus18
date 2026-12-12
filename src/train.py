@@ -1,4 +1,4 @@
-"""Klassifikator auf Embeddings, stratifizierte 5-fold-CV, F1 + Konfusionsmatrix.
+"""Klassifikator auf Embeddings, gruppierte 5-fach-CV (Ersatz-Tage), F1 + Konfusionsmatrix.
 
 python -m src.train
 """
@@ -19,6 +19,11 @@ from .cv import macro_f1, splits
 N_GROUPS = 100  # Ersatz-Tage; None = zufällige (geschönte) Folds
 
 
+def load_X(split: str, tag: str = config.BACKBONE) -> np.ndarray:
+    """Gecachte Embeddings; "a+b" hängt mehrere Backbones nebeneinander."""
+    return np.hstack([np.load(config.OUT_DIR / f"X_{split}_{t}.npy") for t in tag.split("+")])
+
+
 def make_model():
     return make_pipeline(StandardScaler(),
                          LogisticRegression(max_iter=3000, alpha=2.0, class_weight="balanced"))  # alpha = 1/C
@@ -26,9 +31,9 @@ def make_model():
 
 def main():
     tag = config.BACKBONE
-    X = np.load(config.OUT_DIR / f"X_train_{tag}.npy")
+    X = load_X("train", tag)
     y = pd.read_csv(config.OUT_DIR / "train_meta.csv")["label"].astype(int).values
-    cv = splits(X, y, N_GROUPS)
+    cv = splits(load_X("train", "resnet18"), y, N_GROUPS)  # Ersatz-Tage immer aus ResNet18 -> gleiche Folds für alle Backbones
     pred = cross_val_predict(make_model(), X, y, cv=cv, n_jobs=-1)
     labels = list(range(len(config.CLASSES)))
     res = {

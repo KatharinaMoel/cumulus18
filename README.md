@@ -63,17 +63,18 @@ Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiment
 
 ```bash
 uv venv .venv && source .venv/bin/activate
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+uv pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
 uv pip install -r requirements.txt
 ```
 
-Getestet mit Python 3.15 und scikit-learn 1.10. `src/train.py` nutzt den Parameter `alpha` von
+Getestet mit Python 3.15.2, alle Paketversionen stehen fest in `requirements.txt`. `src/train.py` nutzt den Parameter `alpha` von
 `LogisticRegression` (= 1/C). Ältere scikit-learn-Versionen kennen ihn nicht.
 
 ## Daten
 
 Der Datensatz ist **nicht im Repo**. Ihn lädt `skyclass_starter.ipynb` von der Hackathon-Seite
-herunter, wofür das Team-Passwort nötig ist. Das Notebook liest es aus der Umgebungsvariable
+herunter (Zelle 5, ohne Passwort) und legt ihn in `data/` ab. Das Team-Passwort braucht erst die Abgabe
+(`submit()` in Zelle 14). Das Notebook liest es aus der Umgebungsvariable
 `TEAM_PASSWORD`, den optionalen LightningChart-Lizenzschlüssel aus `LIGHTNINGCHART_KEY`. Beide gehören
 **nie** ins Repo. Lokal stehen sie in einer `.env`, die `.gitignore` ausschließt:
 
@@ -117,7 +118,8 @@ src/
 ├── cv.py         # Ersatz-Tage (KMeans), gruppierte Folds, offizielle Macro-F1
 ├── cv_compare.py # zufällige vs. gruppierte CV im Vergleich
 ├── train.py      # Klassifikator + Kreuzvalidierung (N_GROUPS = 100; None = zufällig)
-└── predict.py    # finale Submission
+├── predict.py    # finale Submission
+└── error_gallery.py # HTML-Fehlergalerie der CV-Fehler → review/fehler_galerie.html
 docs/             # Literaturrecherche
 outputs/          # Metriken, Metadaten, Submission, ResNet18-Embeddings (.npy)
 skyclass_starter.ipynb   # Starter-Notebook der Veranstalter (Download, Beispiele, Abgabe)

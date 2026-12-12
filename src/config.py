@@ -1,4 +1,5 @@
-"""Zentrale Einstellungen. Pfade/Spalten anpassen, sobald die Daten da sind."""
+"""Zentrale Einstellungen: Pfade, Klassen, Backbone, Bildgröße, Seed."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,5 +21,6 @@ CLASSES = {
 }
 
 IMG_SIZE = 224
-BACKBONE = "resnet18"   # oder "efficientnet_b0"
+# "resnet18", "efficientnet_b0", "dinov2_vits14"; Kombination mit "+": "resnet18+dinov2_vits14"
+BACKBONE = os.environ.get("BACKBONE", "resnet18")
 SEED = 42
