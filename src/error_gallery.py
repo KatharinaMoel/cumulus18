@@ -15,7 +15,7 @@ from sklearn.model_selection import cross_val_predict
 
 from . import config, data
 from .cv import splits
-from .train import N_GROUPS, make_model
+from .train import N_GROUPS, load_X, make_model
 
 OUT = config.ROOT / "review"
 THUMB = 384
@@ -32,10 +32,10 @@ def thumb(path) -> str:
 
 def main():
     tag = config.BACKBONE
-    X = np.load(config.OUT_DIR / f"X_train_{tag}.npy")
+    X = load_X("train", tag)
     meta = pd.read_csv(config.OUT_DIR / "train_meta.csv")
     y = meta["label"].astype(int).values
-    proba = cross_val_predict(make_model(), X, y, cv=splits(X, y, N_GROUPS), method="predict_proba", n_jobs=-1)
+    proba = cross_val_predict(make_model(), X, y, cv=splits(load_X("train", "resnet18"), y, N_GROUPS), method="predict_proba", n_jobs=-1)
     pred = proba.argmax(1)
     paths = {r.id: config.DATA_DIR / p for r, p in zip(
         meta.itertuples(), pd.read_csv(config.MANIFEST).set_index("image_id").loc[meta["id"], "path"])}

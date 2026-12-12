@@ -15,9 +15,11 @@ Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist
 
 ## Ansatz
 
-1. **Embeddings:** Ein auf ImageNet vortrainiertes, eingefrorenes CNN (`resnet18`, wahlweise
-   `efficientnet_b0`) wandelt jedes Bild (224×224, RGBA → RGB auf schwarzem Grund) in einen
-   Merkmalsvektor um.
+1. **Embeddings:** Zwei eingefrorene, vortrainierte Netze wandeln jedes Bild (224×224, RGBA → RGB
+   auf schwarzem Grund) in Merkmalsvektoren um: das CNN **ResNet18** (ImageNet, 512 Werte) und der
+   selbstüberwacht trainierte Vision Transformer **DINOv2 ViT-S/14** (384 Werte). Beide Vektoren
+   werden nebeneinandergehängt (896 Werte). Einstellbar über `BACKBONE` in `src/config.py` oder als
+   Umgebungsvariable, z. B. `BACKBONE=resnet18`.
 2. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`,
    weil die Klassen 1 und 6 nur etwa 60 Trainingsbilder haben.
 3. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
@@ -33,7 +35,9 @@ schönt eine zufällige CV das Ergebnis. `src/cv.py` bildet deshalb **Ersatz-Tag
 L2-normierten Embeddings (Standard: 100 Gruppen). Jede Gruppe kommt als Ganzes in genau einen Fold.
 `macro_f1` rechnet wie das Leaderboard, über alle 7 Klassen.
 
-Wie stark die zufällige CV schönt, misst `src/cv_compare.py` (Mittel über 3 Seeds, `outputs/cv_compare.csv`):
+Wie stark die zufällige CV schönt, misst `src/cv_compare.py` (Mittel über 3 Seeds, `outputs/cv_compare.csv`).
+Die Tabelle stammt aus einem Lauf mit ResNet18. Die Ersatz-Tage werden immer aus den ResNet18-Embeddings
+gebildet, damit alle Backbones dieselben Folds bekommen:
 
 | Folds | Macro-F1 | Std |
 |---|---|---|
@@ -49,14 +53,28 @@ Trend über die Gruppenzahl. Entweder trennen die Ersatz-Tage echte Tage nur unv
 Tag-Effekt ist für dieses Modell klein. Welches von beidem zutrifft, zeigt erst der Vergleich mit dem
 Leaderboard-Wert auf dem Validierungssplit.
 
-## Ergebnis (gruppierte CV mit 100 Gruppen, ResNet18, Seed 42)
+## Backbone-Vergleich
+
+`src/compare_backbones.py`: dieselben Folds für alle, Mittel über 3 Seeds (`outputs/backbone_compare.csv`):
+
+| Backbone | Werte | Macro-F1 zufällig | Macro-F1 gruppiert (100) |
+|---|---|---|---|
+| ResNet18 | 512 | 0,848 | 0,834 |
+| DINOv2 ViT-S/14 | 384 | 0,879 | 0,868 |
+| **ResNet18 + DINOv2** | 896 | 0,890 | **0,880** |
+
+Unterschiede unter etwa 0,015 gelten als Rauschen. Der Abstand der Kombination zu ResNet18 allein liegt
+mit rund 4,6 Punkten deutlich darüber, der zu DINOv2 allein mit rund 1,2 Punkten nicht.
+
+## Ergebnis (gruppierte CV mit 100 Gruppen, ResNet18 + DINOv2, Seed 42)
 
 | Macro-F1 | Weighted-F1 |
 |---|---|
-| **0,828** | 0,855 |
+| **0,875** | 0,897 |
 
-F1 pro Klasse: 0 → 0,92 · 1 → 0,81 · 2 → 0,71 · 3 → 0,88 · 4 → 0,86 · 5 → 0,83 · 6 → 0,78.
+F1 pro Klasse: 0 → 0,94 · 1 → 0,89 · 2 → 0,76 · 3 → 0,91 · 4 → 0,91 · 5 → 0,89 · 6 → 0,81.
 Am häufigsten verwechselt werden Stratocumulus (3) und Cumulus (2), danach Stratocumulus und Stratus (4).
+Mit ResNet18 allein lag dieser Lauf bei 0,828.
 Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiments.csv`.
 
 ## Einrichtung
@@ -98,9 +116,10 @@ data/
 ## Pipeline
 
 ```bash
-python -m src.features   # Embeddings → outputs/X_{train,val,test}_<backbone>.npy + *_meta.csv
+python -m src.features   # Embeddings je Backbone → outputs/X_{train,val,test}_<backbone>.npy + *_meta.csv
 python -m src.train      # gruppierte 5-fach-CV, schreibt cv_metrics.json, hängt Zeile an experiments.csv an
 python -m src.cv_compare # optional: zufällige vs. gruppierte CV → outputs/cv_compare.csv
+python -m src.compare_backbones resnet18 dinov2_vits14 resnet18+dinov2_vits14   # optional → outputs/backbone_compare.csv
 python -m src.predict    # Fit auf allen Trainingsdaten → outputs/submission_<backbone>.csv
 ```
 
@@ -114,13 +133,18 @@ Backbone, Bildgröße und Seed stehen in `src/config.py`.
 src/
 ├── config.py     # Pfade, Klassen, Backbone, Seed
 ├── data.py       # Manifest laden, RGBA → RGB, optionale Kreismaske
-├── features.py   # CNN-Embeddings berechnen und cachen
+├── features.py   # Embeddings je Backbone berechnen und cachen (DINOv2 über torch.hub)
 ├── cv.py         # Ersatz-Tage (KMeans), gruppierte Folds, offizielle Macro-F1
 ├── cv_compare.py # zufällige vs. gruppierte CV im Vergleich
+├── compare_backbones.py # Backbones mit gleichen Folds vergleichen
 ├── train.py      # Klassifikator + Kreuzvalidierung (N_GROUPS = 100; None = zufällig)
 ├── predict.py    # finale Submission
 └── error_gallery.py # HTML-Fehlergalerie der CV-Fehler → review/fehler_galerie.html
 docs/             # Literaturrecherche
-outputs/          # Metriken, Metadaten, Submission, ResNet18-Embeddings (.npy)
+outputs/          # Metriken, Metadaten, Submissions, Embeddings (.npy) für ResNet18 und DINOv2
 skyclass_starter.ipynb   # Starter-Notebook der Veranstalter (Download, Beispiele, Abgabe)
 ```
+
+## Lizenz
+
+Code unter der MIT-Lizenz, siehe [`LICENSE`](LICENSE). Der Hackathon-Datensatz ist nicht Teil des Repos und fällt nicht darunter.
