@@ -6,7 +6,6 @@ Gleiche Folds wie src.train (Ersatz-Tage, N_GROUPS). Pro Fehlerbild: Label, Vorh
 In der HTML-Seite lässt sich je Bild ein Urteil erfassen und als CSV exportieren.
 """
 import base64
-import html
 import io
 import json
 
@@ -56,9 +55,11 @@ def main():
     refs = [{"id": r.id, "label": int(r.label), "img": thumb(paths[r.id])} for r in ref.itertuples()]
     OUT.mkdir(exist_ok=True)
     out = OUT / "fehler_galerie.html"
-    out.write_text(TEMPLATE.replace("__DATA__", json.dumps(
-        {"classes": config.CLASSES, "items": items, "refs": refs, "n_total": len(df),
-         "cv": f"gruppierte 5-fach-CV, {N_GROUPS} Ersatz-Tage, {html.escape(tag)}"})), encoding="utf-8")
+    payload = json.dumps({"classes": config.CLASSES, "items": items, "refs": refs, "n_total": len(df),
+                          "cv": f"gruppierte 5-fach-CV, {N_GROUPS} Ersatz-Tage, {tag}"})
+    # <, >, & maskieren, damit kein Wert das <script>-Element beenden kann
+    payload = payload.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+    out.write_text(TEMPLATE.replace("__DATA__", payload), encoding="utf-8")
     print(out)
 
 
@@ -119,6 +120,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 const D = __DATA__;
 const C = D.classes, KEY = "wolken-review-v1";
 const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const cname = k => `${k} · ${C[k]}`;
 const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); progress(); };
 document.getElementById("cvinfo").textContent = `${D.items.length} von ${D.n_total} Bildern, ${D.cv}`;
@@ -131,7 +133,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") zoom.style.d
 const refs = document.getElementById("refs");
 Object.keys(C).forEach(k => {
   const row = document.createElement("div"); row.className = "refrow";
-  row.innerHTML = `<b>${cname(k)}</b>`;
+  const b = document.createElement("b"); b.textContent = cname(k); row.append(b);
   D.refs.filter(r => r.label == k).forEach(r => {
     const im = new Image(); im.src = "data:image/jpeg;base64," + r.img; im.alt = r.id; im.title = r.id;
     im.onclick = () => showZoom(im.src); row.append(im);
@@ -153,17 +155,17 @@ D.items.forEach(it => {
   }
   const s = state[it.id] || {};
   const card = document.createElement("div"); card.className = "card"; card.dataset.id = it.id;
-  const opts = Object.keys(C).map(k => `<option value="${k}" ${s.correct == k ? "selected" : ""}>${cname(k)}</option>`).join("");
+  const opts = Object.keys(C).map(k => `<option value="${esc(k)}" ${s.correct == k ? "selected" : ""}>${esc(cname(k))}</option>`).join("");
   card.innerHTML = `
-    <img alt="${it.id}" src="data:image/jpeg;base64,${it.img}">
-    <div class="meta">${it.id} · Label <span class="lab">${C[it.label]}</span><br>
-      Modell <span class="pr">${C[it.pred]}</span> (${Math.round(it.p_pred*100)} %, Label: ${Math.round(it.p_label*100)} %)</div>
+    <img alt="${esc(it.id)}" src="data:image/jpeg;base64,${esc(it.img)}">
+    <div class="meta">${esc(it.id)} · Label <span class="lab">${esc(C[it.label])}</span><br>
+      Modell <span class="pr">${esc(C[it.pred])}</span> (${Math.round(it.p_pred*100)} %, Label: ${Math.round(it.p_label*100)} %)</div>
     <div class="opts">
-      <label><input type="radio" name="v${it.id}" value="label_ok"> Label stimmt</label>
-      <label><input type="radio" name="v${it.id}" value="label_wrong"> Label falsch, richtig ist:</label>
+      <label><input type="radio" name="v${esc(it.id)}" value="label_ok"> Label stimmt</label>
+      <label><input type="radio" name="v${esc(it.id)}" value="label_wrong"> Label falsch, richtig ist:</label>
       <select disabled><option value="">– Klasse wählen –</option>${opts}</select>
-      <label><input type="radio" name="v${it.id}" value="ambiguous"> mehrdeutig / nicht entscheidbar</label>
-      <input type="text" placeholder="Stichwort (optional)" value="${(s.note || "").replace(/"/g, "&quot;")}">
+      <label><input type="radio" name="v${esc(it.id)}" value="ambiguous"> mehrdeutig / nicht entscheidbar</label>
+      <input type="text" placeholder="Stichwort (optional)" value="${esc(s.note || "")}">
     </div>`;
   const sel = card.querySelector("select"), note = card.querySelector("input[type=text]");
   const sync = () => {
