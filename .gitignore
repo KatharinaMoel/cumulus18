@@ -1,5 +1,4 @@
 .venv/
 .idea/
 data/
-outputs/*.npy
 __pycache__/
