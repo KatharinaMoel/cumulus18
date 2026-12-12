@@ -1,0 +1,41 @@
+image_id,label,pred,verdict,correct_label,urteil_seite,tags,note
+img_00006,3,2,label_ok,,label_ok,Sonne / Blendung,
+img_00022,4,1,label_wrong,1.0,model_ok,Bildfehler / Tropfen,
+img_00182,5,0,label_ok,,label_ok,Sonne / Blendung,
+img_00222,3,2,ambiguous,,ambiguous,,
+img_00236,1,4,label_ok,,label_ok,Bildfehler / Tropfen,
+img_00345,3,4,label_ok,,label_ok,,
+img_00384,2,0,label_ok,,label_ok,Sonne / Blendung,Wolken nur am Rand.
+img_00450,1,4,ambiguous,,ambiguous,,"Von unten sehen Nimbostratus aus wie Stratus. wesentliche Unterscheidung ist hier Helligkeitsdifferenzen, die wir so in Stratus nicht erwarten würden."
+img_00521,2,3,label_ok,,label_ok,Sonne / Blendung,
+img_00535,5,0,label_ok,,label_ok,Sonne / Blendung,
+img_00609,5,0,label_wrong,0.0,model_ok,Bildfehler / Tropfen,
+img_00669,6,3,ambiguous,,ambiguous,,
+img_00673,3,6,label_wrong,6.0,model_ok,,
+img_00691,3,2,ambiguous,,ambiguous,Sonne / Blendung,
+img_00885,3,2,label_wrong,2.0,model_ok,,
+img_01210,5,2,label_wrong,2.0,model_ok,Sonne / Blendung,
+img_01249,3,4,label_ok,,label_ok,Dunst / Trübung,
+img_01269,2,5,label_wrong,5.0,model_ok,Sonne / Blendung; Dunst / Trübung,
+img_01302,4,3,label_wrong,3.0,model_ok,,Struktur deutlich erkennbar
+img_01327,3,4,label_ok,,label_ok,Dunst / Trübung,
+img_01371,1,4,label_ok,,label_ok,Bildfehler / Tropfen,
+img_01403,6,3,ambiguous,,ambiguous,,
+img_01501,3,6,label_ok,,label_ok,,Sonne nicht erkennbar
+img_01614,3,4,label_ok,,label_ok,nur tiefe Wolken,
+img_01617,6,3,ambiguous,,ambiguous,,die Dunklen Flächen deuten auf Stratocumulus hin. hier ist das Label falsch.
+img_01661,3,2,label_ok,,label_ok,,Wolken nur am rand
+img_01667,6,3,label_ok,,label_ok,Sonne / Blendung,"Wichtigster Hinweis, die Sonne blendet deutlich durch die Wolken."
+img_01697,5,0,label_ok,,label_ok,Sonne / Blendung; Dunst / Trübung,
+img_00090,2,0,label_ok,,label_ok,Sonne / Blendung,Wolken klar erkennbar
+img_00097,2,5,label_ok,,label_ok,Sonne / Blendung,Kaum wolken
+img_00103,6,5,label_ok,,label_ok,Sonne / Blendung,
+img_00355,1,4,label_ok,,label_ok,Bildfehler / Tropfen,
+img_00642,3,6,ambiguous,,ambiguous,,
+img_00772,3,4,ambiguous,,ambiguous,,
+img_00809,3,2,ambiguous,,ambiguous,,
+img_01066,2,3,label_ok,,label_ok,Sonne / Blendung; Mischbild / Übergang,
+img_01076,3,4,label_ok,,label_ok,,
+img_01196,4,1,label_wrong,1.0,model_ok,Bildfehler / Tropfen,
+img_01285,5,6,label_wrong,6.0,model_ok,Sonne / Blendung,
+img_01515,3,6,label_ok,,label_ok,Sonne / Blendung,
