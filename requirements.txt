@@ -1,0 +1,10 @@
+# torch/torchvision CPU: uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+scikit-learn
+pandas
+numpy
+pillow
+tqdm
+umap-learn
+lightningchart
