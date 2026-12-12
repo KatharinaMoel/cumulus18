@@ -49,7 +49,8 @@ Getestet mit Python 3.15 und scikit-learn 1.10. `src/train.py` nutzt den Paramet
 
 Der Datensatz ist **nicht im Repo**. Ihn lädt `skyclass_starter.ipynb` von der Hackathon-Seite
 herunter, wofür das Team-Passwort nötig ist. Das Notebook liest es aus der Umgebungsvariable
-`TEAM_PASSWORD`. Es gehört **nie** ins Repo. Lokal steht es in einer `.env`, die `.gitignore` ausschließt:
+`TEAM_PASSWORD`, den optionalen LightningChart-Lizenzschlüssel aus `LIGHTNINGCHART_KEY`. Beide gehören
+**nie** ins Repo. Lokal stehen sie in einer `.env`, die `.gitignore` ausschließt:
 
 ```bash
 set -a; source .env; set +a   # danach Jupyter / PyCharm aus dieser Shell starten
