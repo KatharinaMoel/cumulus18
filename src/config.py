@@ -22,5 +22,5 @@ CLASSES = {
 
 IMG_SIZE = 224
 # "resnet18", "efficientnet_b0", "dinov2_vits14"; Kombination mit "+": "resnet18+dinov2_vits14"
-BACKBONE = os.environ.get("BACKBONE", "resnet18")
+BACKBONE = os.environ.get("BACKBONE", "resnet18+dinov2_vits14")  # beste gruppierte CV: 0,880 (outputs/backbone_compare.csv)
 SEED = 42

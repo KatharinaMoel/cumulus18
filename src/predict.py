@@ -6,17 +6,17 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .train import make_model
+from .train import load_X, make_model
 
 
 def main():
     tag = config.BACKBONE
-    X = np.load(config.OUT_DIR / f"X_train_{tag}.npy")
+    X = load_X("train", tag)
     y = pd.read_csv(config.OUT_DIR / "train_meta.csv")["label"].astype(int).values
     model = make_model().fit(X, y)
     parts = []
     for split in ("val", "test"):
-        Xs = np.load(config.OUT_DIR / f"X_{split}_{tag}.npy")
+        Xs = load_X(split, tag)
         meta = pd.read_csv(config.OUT_DIR / f"{split}_meta.csv")
         parts.append(pd.DataFrame({config.SUB_ID_COL: meta["id"],
                                    config.SUB_PRED_COL: model.predict(Xs).astype(int)}))
