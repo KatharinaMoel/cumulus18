@@ -1,0 +1,6 @@
+modell,macro_f1,std
+logreg a32 (aktuell),0.9102,0.0034
+svc rbf C=1,0.8957,0.0041
+svc rbf C=3,0.9069,0.0012
+svc rbf C=10,0.9068,0.0038
+soft-vote logreg+svc C=3,0.9155,0.0045

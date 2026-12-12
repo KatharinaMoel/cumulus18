@@ -19,14 +19,17 @@ Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist
    auf schwarzem Grund) in Merkmalsvektoren um: das CNN **ResNet18** (ImageNet, 512 Werte) und der
    selbstüberwacht trainierte Vision Transformer **DINOv2 ViT-S/14** (384 Werte). Beide Vektoren
    werden nebeneinandergehängt. Beide Netze sehen jedes Bild in 4 Drehungen, die Embeddings werden
-   gemittelt (Rotations-TTA, Zusatz `_rot4`).
+   gemittelt (Rotations-TTA, Zusatz `_rot4`). Dazu kommen **Quadranten-Embeddings** (`src/tiles.py`, Tag
+   `dinov2_vits14_quads`): DINOv2 sieht jedes Bildviertel einzeln in 224 px, also mit doppelter Auflösung,
+   die 4 Embeddings werden gemittelt (384 Werte). Das hilft vor allem bei feiner Textur (Cirrus, Altocumulus).
 2. **Physikalische Merkmale:** `src/physical.py` berechnet 95 Werte ohne neuronales Netz: Blau/Rot-Verhältnis,
    Bedeckungsgrad, Zahl und Größe der Wolkenflächen, Textur (Tag `phys`).
 3. **Klassifikator:** `StandardScaler` + logistische Regression mit `class_weight="balanced"`, weil die
    Klassen 1 und 6 nur etwa 60 Trainingsbilder haben. Regularisierung `alpha=32` (= 1/C, `ALPHA` in `src/train.py`).
 
-**Standard = eingereichtes Modell:** `BACKBONE=resnet18_rot4+dinov2_vits14_rot4+phys` (991 Werte), `alpha=32`,
-Validation-Leaderboard **0,9377**. `python -m src.predict` erzeugt genau diese Submission (geprüft: 352/352 Zeilen gleich).
+**Standard = eingereichtes Modell:** `BACKBONE=resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads` (1375 Werte),
+`alpha=32`, Validation-Leaderboard **0,9551** (Platz 9). `python -m src.predict` erzeugt genau diese Submission
+(geprüft: Datei byte-gleich mit der hochgeladenen). Vorgänger ohne Quadranten: 0,9377.
 Andere Varianten über die Umgebungsvariablen `BACKBONE` und `ALPHA`, z. B. `BACKBONE=resnet18 ALPHA=2`.
 4. **Bewertung:** gruppierte 5-fach-Kreuzvalidierung (`StratifiedGroupKFold`) auf den 1.381
    Trainingsbildern, siehe unten.
@@ -84,14 +87,27 @@ Die Werte dieser Tabelle stammen aus Läufen mit `alpha=2`.
 
 | Modell | Macro-F1 (CV) | Weighted-F1 (CV) | Validation-Leaderboard |
 |---|---|---|---|
-| ResNet18 + DINOv2, TTA ×4, + phys, `alpha=32` | **0,900** | 0,918 | **0,9377** |
+| ResNet18 + DINOv2, TTA ×4, + phys + DINOv2-Quadranten, `alpha=32` | **0,902** (Mittel 3 Seeds: 0,910) | 0,920 | **0,9551** |
+| ResNet18 + DINOv2, TTA ×4, + phys, `alpha=32` (Vorgänger) | 0,900 (Mittel 3 Seeds: 0,904) | 0,918 | 0,9377 |
 
-F1 pro Klasse: 0 → 0,95 · 1 → 0,89 · 2 → 0,86 · 3 → 0,93 · 4 → 0,92 · 5 → 0,90 · 6 → 0,83.
+F1 pro Klasse (Standardmodell, Seed 42): 0 → 0,96 · 1 → 0,88 · 2 → 0,86 · 3 → 0,94 · 4 → 0,92 · 5 → 0,91 · 6 → 0,85.
 Am häufigsten verwechselt werden Stratocumulus (3) und Stratus (4), danach Stratocumulus und Cumulus (2)
 sowie Cirrus (5) und Clear sky (0). Zum Vergleich in demselben Protokoll: ResNet18 allein 0,828,
 ResNet18 + DINOv2 mit TTA ohne Physik (`alpha=2`) 0,899. Die Physik-Merkmale bringen in der CV also kaum
 messbaren Gewinn. Der Leaderboard-Wert liegt deutlich über der CV, die gruppierte CV ist damit eher vorsichtig.
 Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiments.csv`.
+
+## Weitere Experimente (gleiche Folds, Mittel über 3 Seeds, Rauschgrenze ≈ 0,015)
+
+| Experiment | Macro-F1 (CV) | Ergebnis | Datei |
+|---|---|---|---|
+| + DINOv2-Quadranten (jetzt Standard) | 0,910 statt 0,904 | Leaderboard 0,9377 → 0,9551 | `outputs/tiles_compare.csv` |
+| Kacheln statt Quadranten (Mitte + Mittel + Max) | 0,905 | kein Gewinn | `outputs/tiles_compare.csv` |
+| + ResNet18-Quadranten | 0,909–0,912 | Rauschen, Streuung höher | `outputs/quads_resnet_compare.csv` |
+| Self-Training mit Pseudo-Labels auf val + test (`src/selftrain.py`) | 0,903–0,910 | kein Gewinn, passt zur Literatur | `outputs/selftrain_compare.csv` |
+| `alpha` 8–128 | 0,907–0,911 | flach, 32 bleibt | `outputs/alpha_quads_compare.csv` |
+| SVM (RBF) statt LogReg | 0,896–0,907 | schlechter | `outputs/clf_compare.csv` |
+| Soft-Voting LogReg + SVM | 0,916 | +0,005, unter der Rauschgrenze | `outputs/clf_compare.csv` |
 
 ## Einrichtung
 
@@ -164,6 +180,8 @@ src/
 ├── predict.py    # finale Submission
 ├── submit.py     # Submission hochladen, Validierungswert in outputs/leaderboard.csv
 ├── physical.py   # physikalische Bildmerkmale (Tag phys)
+├── tiles.py      # Kachel-/Quadranten-Embeddings (Tags *_tiles, *_quads)
+├── selftrain.py  # Self-Training mit Pseudo-Labels, fair in der CV gemessen
 ├── compare_phys.py   # Vergleich mit/ohne Physik → outputs/phys_compare.csv
 ├── dashboard_data.py # Daten fürs LightningChart-Dashboard → outputs/dashboard/
 └── error_gallery.py # HTML-Fehlergalerie der CV-Fehler → review/fehler_galerie.html
