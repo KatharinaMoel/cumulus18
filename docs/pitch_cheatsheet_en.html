@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cumulus18 – pitch cheat sheet</title>
+<style>
+@page{size:100mm 178mm;margin:6mm 6mm 7mm}
+*{box-sizing:border-box}
+body{font-family:"DejaVu Sans",Arial,sans-serif;font-size:10.5pt;line-height:1.38;color:#13242E;margin:0}
+h1{font-size:17pt;line-height:1.1;margin:0 0 2mm}
+h2{font-size:13pt;margin:5mm 0 2mm;padding-top:2mm;border-top:1.2mm solid #2A73A3;break-after:avoid}
+h3{font-size:11pt;margin:3.5mm 0 1mm;color:#2A73A3;break-after:avoid}
+p{margin:0 0 2mm}
+ul{margin:0 0 2mm;padding-left:4.5mm}
+li{margin:0 0 1.2mm}
+.sub{color:#4A5B66;font-size:9.5pt}
+.key{background:#13242E;color:#fff;padding:3mm;border-radius:2mm;margin:2mm 0}
+.key b{color:#7CC4E8}
+.key div{margin:0 0 1mm}
+table{break-inside:avoid;width:100%;border-collapse:collapse;font-size:9.5pt;margin:0 0 2mm}
+td,th{text-align:left;vertical-align:top;padding:1.2mm 1mm;border-bottom:0.3mm solid #C9D3D8}
+th{color:#2A73A3}
+.no{color:#B65C0C;font-weight:bold}
+.yes{color:#1E7A46;font-weight:bold}
+.say{border-left:1mm solid #2A73A3;padding-left:2mm;margin:1mm 0 2mm}
+.q{font-weight:bold;margin:2mm 0 0.5mm}
+.slide{break-inside:avoid-page}
+.pb{break-before:page}
+</style></head><body>
+
+<h1>Which cloud is that?</h1>
+<p class="sub">Team Cumulus18 · AI4Land Hackathon, TU Berlin · 12 Dec 2026 · pitch cheat sheet</p>
+
+<div class="key">
+<div>Leaderboard (validation): <b>95.9 %</b> macro-F1 (0.9588)</div>
+<div>Path on leaderboard: <b>93.8 → 95.5 → 95.7 → 95.9</b></div>
+<div>Our own check: <b>91.0 %</b> (mean of 3 runs)</div>
+<div>Data: <b>1,381</b> train · <b>175</b> validation · <b>177</b> test</div>
+<div>7 cloud types · 0 GPUs · ran on a laptop</div>
+</div>
+
+<h2>The task</h2>
+<p>A ground camera with a fisheye lens takes a photo of the whole sky as a circle. We say which of <b>7 cloud types</b> it shows. The score is <b>macro-F1</b>: every type counts the same, however rare.</p>
+<table>
+<tr><th>Type</th><th>Train photos</th></tr>
+<tr><td>Stratocumulus / altostratus</td><td>491</td></tr>
+<tr><td>Clear sky</td><td>223</td></tr>
+<tr><td>Stratus</td><td>216</td></tr>
+<tr><td>Cirrus / cirrostratus</td><td>209</td></tr>
+<tr><td>Cumulus</td><td>118</td></tr>
+<tr><td>Cumulonimbus / nimbostratus</td><td>~64</td></tr>
+<tr><td>Altocumulus / cirrocumulus</td><td>60</td></tr>
+</table>
+
+<h2>What made it hard</h2>
+<ul>
+<li><b>Unequal classes.</b> 491 vs. 60 photos, but macro-F1 weights them equally.</li>
+<li><b>Test on other days, but no dates.</b> Photos of one day look alike (light, haze, cloud situation). A random split would flatter us.</li>
+<li><b>Few photos, no GPU.</b> Training a big network from scratch would learn photos by heart.</li>
+<li><b>Fisheye.</b> Round image, stretched edges, no “up”.</li>
+<li><b>Blurred texture.</b> The networks shrink every photo to 224 px; thin cirrus and altocumulus get lost.</li>
+<li><b>Our own check ≠ real test.</b> Our fake days turned out to group by cloud type (81 % of photos sat with their own type). Own check ~91 %, leaderboard ~96 %.</li>
+<li><b>Small, noisy leaderboard.</b> 175 photos: one photo moves the score visibly. Only the best of the last 10 uploads counts.</li>
+<li><b>Wrong labels.</b> Of 40 sure mistakes our meteorologist checked: 22 model wrong, 9 label wrong, 9 borderline. 100 % is not realistic.</li>
+<li><b>Mixed classes.</b> One class mixes low stratocumulus with mid-level altostratus.</li>
+<li><b>Image problems.</b> Sun glare, drops on the lens, haze.</li>
+</ul>
+
+<h2 class="pb">Our approach</h2>
+<p><b>Two ready-made networks look, physics measures, a simple model decides.</b></p>
+<ul>
+<li><b>Eyes:</b> ResNet18 (512 values) and DINOv2 ViT-S/14 (384 values), pre-trained by others, frozen. We do not train them.</li>
+<li><b>Turning:</b> each photo 4 times (0°, 90°, 180°, 270°), average the result. The sky has no “up”.</li>
+<li><b>Quarters:</b> each quarter of the sky shown alone → twice the resolution for fine texture.</li>
+<li><b>Physics:</b> 95 measurements without a network: blue/red ratio, cloud cover, number and size of cloud patches, texture; for zenith, middle and horizon.</li>
+<li><b>Decider:</b> logistic regression with a strong brake (alpha = 32) and class weights “balanced”. Final: soft vote of logistic regression + SVM.</li>
+<li><b>Our check:</b> 5-fold cross-validation, grouped by 100 fake days (KMeans), so similar photos stay together.</li>
+</ul>
+
+<h3>What we tried – and what it gave</h3>
+<table>
+<tr><th>Step</th><th>Own check</th><th>Leaderboard</th></tr>
+<tr><td>ResNet18 + simple model</td><td>83.4</td><td></td></tr>
+<tr><td>+ DINOv2 (second network)</td><td><b>88.0</b></td><td></td></tr>
+<tr><td>+ physics + turning</td><td>89.9</td><td></td></tr>
+<tr><td>+ stronger brake (alpha 32)</td><td>90.5</td><td>93.8</td></tr>
+<tr><td>+ DINOv2 quarters</td><td>91.0</td><td><b>95.5</b></td></tr>
+<tr><td>+ ResNet18 quarters</td><td>noise</td><td>95.7</td></tr>
+<tr><td>+ LogReg & SVM vote</td><td>+0.5 (noise)</td><td><b>95.9</b></td></tr>
+</table>
+<p class="sub">Own check = macro-F1 in %, mean of 3 runs. Steps under ~1.5 points may be chance.</p>
+
+<h3>Tried, <span class="no">no gain</span></h3>
+<ul>
+<li>Self-training: model labels unlabeled photos itself → no gain (fits the literature).</li>
+<li>Tiles instead of quarters (centre + mean + max) → no gain.</li>
+<li>SVM alone instead of logistic regression → worse.</li>
+<li>Brake strength alpha 8–128 → flat, 32 stays.</li>
+<li>Fixing the 18 bad labels in training → no gain (too few).</li>
+<li>Sun-glare feature → not needed: glare does not raise the error rate.</li>
+<li>Edge feature → not built: physics already has zenith/middle/horizon.</li>
+</ul>
+
+<h3>What we deliberately did <span class="no">not</span> do</h3>
+<ul>
+<li>No labels changed in the scored data.</li>
+<li>No test photos labelled by hand – that would make the score meaningless.</li>
+<li>No fine-tuning of big networks (no GPU, too few photos).</li>
+</ul>
+
+<h2 class="pb">Slide by slide</h2>
+
+<div class="slide"><h3>1 · Cover – Coordination, ~20 s</h3>
+<p>95.9 %, 7 types, 0 GPUs – “and can we trust our own numbers?”</p>
+<p class="say">Key line: we show how we got the number – and how we tried to break it.</p></div>
+
+<div class="slide"><h3>2 · Why it matters – Meteorologist, ~20 s</h3>
+<p>High thin clouds tend to warm, low thick clouds tend to cool. Nobody can sort millions of sky photos by hand.</p></div>
+
+<div class="slide"><h3>3 · The data – Meteorologist, ~25 s</h3>
+<p>Seven types, some rare. Macro-F1 counts every type the same. Test photos come from other days.</p>
+<p class="say">If asked “why not accuracy?”: then a model could ignore rare types and still look good.</p></div>
+
+<div class="slide"><h3>4 · How it works – ML-A, ~30 s</h3>
+<p>Networks look, physics measures, a simple model decides. Turning ×4, quarters for sharpness, 95 physics values.</p></div>
+
+<div class="slide"><h3>5 · What we tried – ML-A, ~30 s</h3>
+<p>Biggest jump: second network (83.4 → 88.0). Quarters: 93.8 → 95.5 on the leaderboard. Last two steps ≈ one photo each – may be luck.</p></div>
+
+<div class="slide"><h3>6 · What we learned – ML-B, ~40 s</h3>
+<p>Most important slide. No dates → fake days → they grouped by cloud type (81 %), not by day. So our check is not a copy of the real test. ±3 points of chance on 175 photos. A second AI model checked code and numbers.</p></div>
+
+<div class="slide"><h3>7 · Mistakes – Meteorologist, ~35 s</h3>
+<p>Mistakes are between look-alikes: stratocumulus ↔ stratus/cumulus, thin cirrus ↔ clear sky. Physics helps cumulus (77 → 81 %). Of 40 checked: 22 model, 9 label, 9 borderline. Glare does not cause more mistakes.</p></div>
+
+<div class="slide"><h3>8 · Dashtera board – ML-C, ~25 s</h3>
+<ul>
+<li><b>Pie:</b> unequal classes (491 vs. 60) → macro-F1.</li>
+<li><b>Line:</b> score per step; purple = leaderboard.</li>
+<li><b>Bars:</b> rare types hardest (Ac/Cc, Cu, Cb/Ns).</li>
+<li><b>Heatmap:</b> rows = real type, columns = model said, % per row. Diagonal = right. Biggest share: 9.4 % of Cb/Ns → stratus (both a flat grey layer from below).</li>
+<li><b>Map:</b> close points look alike; overlap = confusion. Older features.</li>
+</ul>
+<p class="sub">Axis numbers: 0 Clear, 1 Cb/Ns, 2 Cu, 3 Sc/As, 4 St, 5 Ci/Cs, 6 Ac/Cc. Heatmap and bars: one run (seed 42).</p></div>
+
+<div class="slide"><h3>9 · Our path – Coordination, ~20 s</h3>
+<p>Each row: a problem, what we did, what it gave. Two rows are about trust: is our check fair, are the labels right?</p></div>
+
+<div class="slide"><h3>10 · What’s next – Coordination, ~20 s</h3>
+<p>Thin cirrus, real dates, cleaner labels (split the mixed class).</p>
+<p class="say">“Give us the dates – and we’ll show you what really works on new days.” Short version: a simple model, some physics – and every number checked.</p></div>
+
+<h2 class="pb">Likely jury questions</h2>
+<p class="q">Why trust 95.9 %?</p><p>Partly we don’t: 175 photos, ±3 points chance, last steps ≈ one photo each. The big gains (second network, quarters) are clear.</p>
+<p class="q">Why is your own check lower than the leaderboard?</p><p>Our fake days hold out whole groups of similar clouds – stricter than the real test. We think so, but can’t prove it without dates.</p>
+<p class="q">Why no fine-tuning / bigger network?</p><p>1,381 photos, no GPU: it would learn photos by heart. Frozen networks + simple model generalise better here.</p>
+<p class="q">Why macro-F1?</p><p>The competition uses it. It makes rare types count – that is why we use class weights.</p>
+<p class="q">Do physics features matter?</p><p>Small overall, but where expected: counting cloud patches helps cumulus (77 → 81 %).</p>
+<p class="q">What about wrong labels?</p><p>9 of 40 checked mistakes had a wrong label. We did not change scored labels. Fixing training labels gave no gain.</p>
+<p class="q">Sun glare?</p><p>Checked: error rate is the same with and without strong glare.</p>
+<p class="q">What would you do with more time?</p><p>Real dates for a fair check, split the mixed class, better handling of thin cirrus (light around the sun).</p>
+<p class="q">Where is the code?</p><p>github.com/KatharinaMoel/cumulus18 – the submission is reproducible byte for byte.</p>
+
+<h2>Don’t forget</h2>
+<ul>
+<li>Tick the <b>LightningChart</b> box at submission.</li>
+<li>Dashtera board link only if you decide to share it.</li>
+</ul>
+</body></html>
