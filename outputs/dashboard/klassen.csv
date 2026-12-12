@@ -1,0 +1,8 @@
+klasse,name,kurz,train,vorhersage_val_test
+0,Clear sky,Clear,223,58
+1,Cumulonimbus / Nimbostratus,Cb/Ns,64,17
+2,Cumulus,Cu,118,32
+3,Stratocumulus / Altostratus,Sc/As,491,126
+4,Stratus,St,216,52
+5,Cirrostratus / Cirrus,Ci/Cs,209,55
+6,Altocumulus / Cirrocumulus,Ac/Cc,60,12
