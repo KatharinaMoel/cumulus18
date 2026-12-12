@@ -48,7 +48,17 @@ Getestet mit Python 3.15 und scikit-learn 1.10. `src/train.py` nutzt den Paramet
 ## Daten
 
 Der Datensatz ist **nicht im Repo**. Ihn lädt `skyclass_starter.ipynb` von der Hackathon-Seite
-herunter, wofür das Team-Passwort nötig ist. Den Inhalt von `skyclass-dataset.zip` nach `data/` entpacken:
+herunter, wofür das Team-Passwort nötig ist. Das Notebook liest es aus der Umgebungsvariable
+`TEAM_PASSWORD`. Es gehört **nie** ins Repo. Lokal steht es in einer `.env`, die `.gitignore` ausschließt:
+
+```bash
+set -a; source .env; set +a   # danach Jupyter / PyCharm aus dieser Shell starten
+```
+
+In Colab: `import os; os.environ["TEAM_PASSWORD"] = getpass.getpass()` vor der Konfigurationszelle ausführen
+(dafür vorher `import getpass`).
+
+Den Inhalt von `skyclass-dataset.zip` nach `data/` entpacken:
 
 ```
 data/
