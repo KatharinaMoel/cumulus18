@@ -73,7 +73,7 @@ The slides from our pitch, updated after the final ranking ([PDF](docs/pitch_cum
 
 ## Our approach
 
-We had no GPU on the team laptop. We therefore built a **CPU-only pipeline**: frozen pretrained networks produce the features, and a small classifier decides.
+GPUs were offered to all teams, but we did not set one up in time. We therefore built a **CPU-only pipeline** on a laptop: frozen pretrained networks produce the features, and a small classifier decides.
 Every step was measured with the same grouped cross-validation (CV).
 
 | Step | Own CV (macro-F1, mean of 3 seeds) | Validation leaderboard |
@@ -132,7 +132,7 @@ The teammate also tried several resolutions, class weighting, SVM, logistic regr
   Sc → St, Sc → Cu, Sc → Ac.
 - **Label noise.** Of the 40 most confident errors our meteorologist reviewed, 22 were model errors, 9 were wrong labels and 9 were borderline cases.
   Confident learning estimated about 2 % suspicious labels.
-- **Compute.** CPU only. Running too many data-loader workers froze the laptop once.
+- **Compute.** We stayed on CPU and did not use the offered GPUs. Running too many data-loader workers froze the laptop once.
 
 ## Validation leaderboard vs. final result
 
