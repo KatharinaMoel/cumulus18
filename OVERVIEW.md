@@ -3,6 +3,64 @@
 What the task was, how we approached it, what worked, what did not, and what other teams did.
 Written after the TU Berlin Machine Learning Hackathon on 12 December 2026.
 
+## The 5-minute tour
+
+The slides from our pitch, updated after the final ranking ([PDF](docs/pitch_cumulus18.pdf)). Scroll through them for the overview. The sections below have the details.
+
+**The question.** Which of 7 cloud types does a sky photo show, and can we trust our own numbers? Final score on unseen data: about 90 %.
+
+![01-cover](docs/slides/01-cover.png)
+
+**Why it matters.** High thin clouds warm the climate, low thick clouds cool it. A ground camera can tell them apart automatically.
+
+![02-why](docs/slides/02-why.png)
+
+**The data.** 1,381 labelled fisheye photos in 7 classes, from 491 down to 60 photos per class. Macro-F1 counts every class the same, and the test uses other days.
+
+![03-data](docs/slides/03-data.png)
+
+**Pipeline 1, CPU only.** Two frozen pretrained networks (ResNet18, DINOv2) describe each photo, turned 4 times and seen quarter by quarter. 95 physics measurements are added, and a simple, strongly regularised classifier decides.
+
+![04-approach](docs/slides/04-approach.png)
+
+**What we tried.** Each step was measured with the same grouped cross-validation: 83.4 → 91.0 %. The validation leaderboard went 93.8 → 95.9 %.
+
+![05-experiments](docs/slides/05-experiments.png)
+
+**Pipeline 2, laptop GPU.** A teammate fine-tuned DINOv2 and ConvNeXt and let three models vote: 97.6 % on the validation leaderboard.
+
+![06-gpu-pipeline](docs/slides/06-gpu-pipeline.png)
+
+**Can we trust our check?** Our pseudo-days grouped by cloud type rather than by day, and the 175-photo leaderboard has about ±3 points of chance.
+
+![07-honest-check](docs/slides/07-honest-check.png)
+
+**Why the model decides.** Most mistakes are between look-alike clouds (stratocumulus vs. stratus or cumulus). Our meteorologist found 9 wrong labels among 40 checked errors.
+
+![08-explain](docs/slides/08-explain.png)
+
+**The story on one board.** Embedding map, confusion matrix, score per step, F1 per class and class counts, built in Dashtera.
+
+![09-dashboard](docs/slides/09-dashboard.png)
+
+**Our path in one table.** Each problem, what we did about it and what it gave.
+
+![10-our-path](docs/slides/10-our-path.png)
+
+**The final result.** On unseen data every team dropped. Our own check (≈92 %) was much closer to the final score (≈90 %) than the leaderboard (96–98 %).
+
+![11-final-result](docs/slides/11-final-result.png)
+
+**Ideas from other teams.** Bigger frozen backbones with 8 views, ablations that break the model on purpose, raindrops as a failure mode, and filtering sun glare.
+
+![12-other-teams](docs/slides/12-other-teams.png)
+
+**What's next.** Thin cirrus, real dates for fair testing, better labels and a split of the mixed class.
+
+![13-whats-next](docs/slides/13-whats-next.png)
+
+---
+
 ## The task
 
 - **Data:** circular 180° fisheye photos from a ground-based sky camera (Lichttechnik group, TU Berlin).

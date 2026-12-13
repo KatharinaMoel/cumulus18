@@ -8,6 +8,10 @@ hand-crafted sky physics features and a simple linear classifier.
 > Deutsche Fassung mit allen Details: [`README.de.md`](README.de.md) ·
 > Retrospective (task, approach, lessons, other teams): **[`OVERVIEW.md`](OVERVIEW.md)**
 
+[![Cover slide: Which cloud is that? And can we trust our own numbers?](docs/slides/01-cover.png)](OVERVIEW.md#the-5-minute-tour)
+
+**New here? Take the [5-minute tour in 13 slides](OVERVIEW.md#the-5-minute-tour).**
+
 ## Result
 
 | Measure | Macro-F1 |
@@ -66,7 +70,7 @@ Variants are selected via environment variables, e.g. `BACKBONE=resnet18 ALPHA=2
 src/        pipeline: features, physical features, tiles/quadrants, CV, training, prediction,
             experiments (self-training, relabelling, late-fusion ensemble), dashboard data
 outputs/    metrics, comparison tables (*_compare.csv), embeddings (.npy), submissions
-docs/       literature review (RESEARCH.md), meteorologist findings, pitch PDF, dashboard image
+docs/       literature review (RESEARCH.md), meteorologist findings, pitch PDF and slides, dashboard image
 ```
 
 ## License
