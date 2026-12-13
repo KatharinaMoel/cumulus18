@@ -1,0 +1,120 @@
+# cumulus18 – Retrospective
+
+What the task was, how we approached it, what worked, what did not, and what other teams did.
+Written after the TU Berlin Machine Learning Hackathon on 12 December 2026.
+
+## The task
+
+- **Data:** circular 180° fisheye photos from a ground-based sky camera (Lichttechnik group, TU Berlin).
+  1,381 labelled training images, 175 validation and 177 test images without labels.
+- **Goal:** assign one of 7 cloud classes: clear sky · cumulonimbus/nimbostratus · cumulus ·
+  stratocumulus/altostratus · stratus · cirrostratus/cirrus · altocumulus/cirrocumulus.
+- **Metric:** macro-F1. The classes are very unequal (491 vs. 60 training images), but each one counts the same.
+- **Format:** about 5 hours of hacking, a live validation leaderboard (only the best of the last 10 uploads counted), and pitches by the top 5.
+  The final ranking was computed afterwards on **unseen data**.
+
+## Our approach
+
+We had no GPU on the team laptop. We therefore built a **CPU-only pipeline**: frozen pretrained networks produce the features, and a small classifier decides.
+Every step was measured with the same grouped cross-validation (CV).
+
+| Step | Own CV (macro-F1, mean of 3 seeds) | Validation leaderboard |
+|---|---|---|
+| ResNet18 embeddings + logistic regression | 83.4 % | – |
+| + DINOv2 ViT-S/14 as a second backbone | 88.0 % | – |
+| + physical sky features + 4-fold rotation averaging | 89.9 % | – |
+| + stronger regularisation (`alpha=32`) | 90.5 % | 93.8 % |
+| + DINOv2 on each quadrant (twice the resolution) | 91.0 % | 95.5 % |
+| + ResNet18 quadrants | within noise | 95.7 % |
+| + soft vote of logistic regression and SVM | ≈ 91.6–91.8 % (+0.5, within noise) | **95.9 %** (0.9588) |
+
+Sources: `outputs/*_compare.csv`, `outputs/experiments.csv`, `docs/pitch_cumulus18.pdf`.
+
+A teammate built a **second pipeline on a laptop GPU** (RTX 4060). It fine-tuned the last layers of DINOv2 and a ConvNeXt
+and let three models vote. On the validation leaderboard it reached up to **97.6 %**, with an own CV of 94.6 %.
+Its code and numbers are not in this repo. The values come from the teammate's report, as quoted in our pitch.
+
+### What helped
+
+- **A second, different backbone** (self-supervised DINOv2 next to the ImageNet CNN): the biggest single gain, about +4.6 points.
+- **Rotation averaging:** fisheye sky images have no preferred direction. Averaging 4 rotations reduced noise (+1.6 points, smaller spread).
+- **Looking closer:** quadrant embeddings at double resolution helped with fine textures (cumulus, cirrus, altocumulus).
+- **Strong regularisation and class weights** for the rare classes.
+- **Physical features** helped mainly where they should: counting cloud patches raised cumulus from 77 to 81 % and altocumulus from 82 to 86 %.
+
+### What did not help (measured, no gain beyond noise)
+
+- Self-training with pseudo-labels on the unlabelled images
+- Tiles (centre + mean + max) instead of quadrants · SVM alone · `alpha` between 8 and 128
+- DINOv2 ViT-B/14 instead of ViT-S/14 (0.919 vs. 0.918)
+- Per-class threshold tuning
+- Correcting the 9 labels our meteorologist marked as wrong (0.9176 vs. 0.9183)
+- A sun-glare feature: glare did not raise the error rate in our data (8.7 % vs. 9.0 %)
+
+## Hurdles
+
+- **No dates in the data.** Photos of one day look alike, and the official split separates days. We built "pseudo-days"
+  with KMeans on embeddings. Later we found that these groups largely followed the cloud type (81 % of images shared
+  their group's main type, against 36 % by chance). So our CV was not a perfect copy of the real test either.
+- **A tiny leaderboard.** With 175 images, one image moves macro-F1 noticeably. We estimated the spread at about ±2.5–3 points.
+- **A mixed class.** "Stratocumulus / altostratus" joins a low and a mid-level cloud type. Most confusions sit around it:
+  Sc → St, Sc → Cu, Sc → Ac.
+- **Label noise.** Of the 40 most confident errors our meteorologist reviewed, 22 were model errors, 9 were wrong labels and 9 were borderline cases.
+  Confident learning estimated about 2 % suspicious labels.
+- **Compute.** CPU only. Running too many data-loader workers froze the laptop once.
+
+## Validation leaderboard vs. final result
+
+| | Macro-F1 |
+|---|---|
+| Our grouped CV, best CPU model | ≈ 0.92 |
+| Validation leaderboard | 95.9 % (CPU) · 97.6 % (GPU blend) |
+| **Final leaderboard, unseen data** | **just over 90 %** |
+
+- The **final score was close to our own CV and far below the validation leaderboard.** Every team dropped, and many
+  final scores ended up close together. The winning team had 93.08 %. Ranks 4 to 13 lay between 89.5 % and 91.8 %.
+  We finished at roughly **rank 8 of about 15 teams**. Our exact final score and rank are from memory and are not
+  documented in this repo.
+- **Our best final score came from an earlier submission (around 17:14).** Based on file times and commits, that was most likely
+  the CPU soft-vote model (validation 0.9588, CV ≈ 0.92). This attribution is not confirmed by an official list.
+  The later submissions looked better on the validation leaderboard, but they did not score better on the final data.
+- **Our reading of why:** we picked submissions by their score on 175 images. That fits the selection to the
+  validation split, which is overfitting to the leaderboard. On top of that, the final data came from other days.
+  Gains that our CV showed as noise (< 1.5 points) were not real gains.
+
+## What other teams did
+
+These notes come from the final pitches. Teams are anonymised.
+
+- **Frozen features and a fine-tuned blend.** One team used frozen DINOv2-base (224 px) and ConvNeXt-base (288 px) features with a
+  class-balanced logistic regression. It trained on 8 rotated/flipped views and averaged 8 predictions, which gave 92.5 % CV.
+  The team then blended its model (65 %) with an end-to-end fine-tuned DINOv2-small (35 %, 5 folds × 12 epochs) and chose the weights
+  on out-of-fold predictions. Validation went from 96.0 % to 96.2 %. Their lessons: larger models, 448 px images on an H100 and
+  pseudo-labelling did not beat the simpler model, and two different approaches combined beat either alone. This is close to our
+  own path. The main differences were larger backbones and the full dihedral group of 8 views instead of our 4 rotations.
+- **Explainability with ablations.** One team had an EfficientNetV2-M in its final blend. It showed where the model looks and
+  tested what the model relies on:
+  - Original images: 92.4 % macro-F1. Without colour: 87.7 %. With blurred texture: 74.8 %. With shuffled layout: 66.7 %.
+    So **layout and texture matter more than colour**.
+  - Revealing the model's top 10 % of sky regions restored 69 % of its confidence.
+  - A weak spot: raindrops on the lens look like storms. Real raindrops on a stratus photo raised the predicted
+    storm probability from 7 % to 37.6 %.
+- **Pre-filtering the images.** One team filtered the photos before training to reduce the effect of sun glare.
+- **Label errors.** Several teams noticed wrongly labelled images. The professor's view: label noise is normal in
+  geodata. It is worth noting, but it does not change the machine-learning task much.
+
+## Lessons learned
+
+1. **Trust a grouped CV over a small leaderboard.** If a gain shows up only on the leaderboard and stays within CV noise, it is a warning sign, not progress.
+2. **Choose the final submission by CV, not by the leaderboard.** Do so before the last hour.
+3. **Plan GPU time early.** The strongest teams combined frozen features with fine-tuned networks. Ensembles of *different*
+   architectures helped more than bigger single models.
+4. **Use the symmetry.** All-sky images allow rotations and flips: use 8 dihedral views, not just 4 rotations.
+5. **Test robustness explicitly.** Raindrops, glare and the fisheye edge are real failure modes. Ablations, like those of the
+   explainability team, show them better than an accuracy number.
+6. **Domain experts pay off for explanation more than for the score.** Our meteorologist's review explained the errors.
+   Retraining with the corrected labels did not change the score.
+7. **Running parallel AI agents works, but it needs one integration point.** One session alone committed and merged. A second model independently checked the code and the numbers.
+
+Open ideas are tracked as GitHub issues #1–#9: overfitting and independent test data, label errors, mirroring,
+cirrus vs. clear sky, fisheye edge, raindrops, backbones and ensembles, the mixed Sc/As class, data and licence questions.
