@@ -19,7 +19,7 @@ from . import config
 from .cv import splits
 from .train import load_X
 
-TTA = Path(os.environ.get("TTA_DIR", config.ROOT.parent / "PythonProject-tta" / "outputs"))
+TTA = Path(os.environ.get("TTA_DIR", config.ROOT.parent / f"{config.ROOT.name}-tta" / "outputs"))
 OUT = config.OUT_DIR / "dashboard"
 SHORT = ["Clear", "Cb/Ns", "Cu", "Sc/As", "St", "Ci/Cs", "Ac/Cc"]
 

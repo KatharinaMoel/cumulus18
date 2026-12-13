@@ -5,7 +5,7 @@ Es nimmt am Sonderpreis für die beste Visualisierung (200 €) teil und liefert
 **Frist: lauffähig bis 16:30**, die Abgabe ist um 17:00. Lieber 4 Diagramme, die funktionieren, als 6 halbfertige.
 
 ## Repo und Daten
-- Repo: `/home/katha/PycharmProjects/PythonProject`, Python im `.venv` (Python 3.15, `lightningchart` ist installiert)
+- Repo: `/home/katha/PycharmProjects/cumulus18_Hackathon-TUBerlin-2026-12-12`, Python im `.venv` (Python 3.15, `lightningchart` ist installiert)
 - Alle Daten liegen fertig vor in `outputs/dashboard/`, erzeugt von `src/dashboard_data.py`. **Selbst rechnen musst du nichts.**
   - `klassen.csv`: 7 Klassen mit Name, Kurzname, Anzahl im Training, Anzahl der Vorhersagen auf val/test
   - `konfusion_matrix.csv` (7×7) und `konfusion_lang.csv`: Konfusionsmatrix (gruppierte CV, out-of-fold)
@@ -29,7 +29,7 @@ Gestaltungsidee: Färbe die Klassen nach Wolkenstockwerk (tief, mittel, hoch), p
 - Lege deinen Code in **`src/dashboard.py`** an (Start: `python -m src.dashboard`). Andere Dateien in `src/` änderst du nicht, daran arbeiten andere Sessions.
 - **Nicht committen und nicht pushen.** Das macht ausschließlich die Session „PythonProject: Git Remote Verbinden“. Sag ihr Bescheid, wenn du fertig bist.
 - Nichts hochladen, keine Aufrufe zur Wettbewerbs-API.
-- Falls `outputs/dashboard/` fehlt oder leer ist: `python -m src.dashboard_data` ausführen. Es braucht den Worktree `../PythonProject-tta/outputs/`.
+- Falls `outputs/dashboard/` fehlt oder leer ist: `python -m src.dashboard_data` ausführen. Es braucht den Worktree `../cumulus18_Hackathon-TUBerlin-2026-12-12-tta/outputs/`.
 
 ## Fertig, wenn
 - `python -m src.dashboard` das Dashboard ohne Fehler öffnet,
