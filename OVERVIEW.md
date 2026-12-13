@@ -145,9 +145,21 @@ The teammate also tried several resolutions, class weighting, SVM, logistic regr
 - The **final score was close to our own CV and far below the validation leaderboard.** Every team dropped, and many
   final scores ended up close together. The winning team had 93.08 %. Ranks 4 to 13 lay between 89.5 % and 91.8 %.
   We finished at **rank 8 of 14 teams with 90.08 %**, 0.13 points ahead of rank 9 and 0.71 points behind rank 5.
-- **Our best final score came from an earlier submission (around 17:14).** Based on file times and commits, that was most likely
+- **Our best final score came from an earlier submission (around 17:14).** Based on the timeline below, that was most likely
   the CPU soft-vote model (validation 0.9588, CV ≈ 0.92). This attribution is not confirmed by an official list.
   The later submissions looked better on the validation leaderboard, but they did not score better on the final data.
+
+  | Time (CET, 12 Dec) | Event | Source |
+  |---|---|---|
+  | before 16:58 | CPU model, both quadrant blocks, logistic regression: validation **95.71 %** | score reported in the team chat |
+  | 17:15 | soft-vote submission file written (`…+resnet18_quads_vote.csv`) | file time |
+  | before 17:15:15 | CPU soft vote: validation **95.88 %**, new best | score reported in the team chat |
+  | 17:16 | commit `5d5d18e` "Standard: beide Quadranten + Soft-Voting (Leaderboard 0,9588)" | git |
+  | from ≈ 17:34 | teammate's GPU pipeline appears, its 3-way blend file is written at 17:41 | chat, file time |
+  | 18:11 | GPU blend: validation **97.55 %** | score reported in the team chat |
+
+  The only new best score between 16:58 and 17:15 was the CPU soft vote. The GPU pipeline only appeared about
+  15 minutes later. Not excluded: a submission in that window that did not beat the validation best and so was never reported.
 - **Our reading of why:** we picked submissions by their score on 175 images. That fits the selection to the
   validation split, which is overfitting to the leaderboard. On top of that, the final data came from other days.
   Gains that our CV showed as noise (< 1.5 points) were not real gains.
