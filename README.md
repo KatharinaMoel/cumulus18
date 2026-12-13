@@ -17,8 +17,8 @@ hand-crafted sky physics features and a simple linear classifier.
 | Measure | Macro-F1 |
 |---|---|
 | Our grouped 5-fold cross-validation (best model, mean of 3 seeds) | ≈ 0.92 |
-| Public validation leaderboard (175 images) | 0.9588 (CPU pipeline) · 97.6 % (teammate's GPU pipeline, not in this repo) |
-| **Final leaderboard (unseen test data)** | **just over 90 %**, roughly rank 8 of ~15 teams (from memory) |
+| Public validation leaderboard (175 images) | 0.9588 (CPU pipeline) · 97.55 % (teammate's GPU pipeline, see [`OVERVIEW.md`](OVERVIEW.md#a-second-pipeline-on-a-laptop-gpu)) |
+| **Final leaderboard (unseen test data)** | **90.08 %**, rank 8 of 14 teams (winner: 93.08 %) |
 
 The final score matched our own cross-validation much better than the small public leaderboard.
 Why that matters: see [`OVERVIEW.md`](OVERVIEW.md#validation-leaderboard-vs-final-result).

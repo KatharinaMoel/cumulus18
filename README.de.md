@@ -2,7 +2,7 @@
 
 > English version: [`README.md`](README.md) · Rückschau (englisch): [`OVERVIEW.md`](OVERVIEW.md)
 >
-> **Endergebnis:** knapp über 90 % Macro-F1 auf den unabhängigen Final-Testdaten, etwa Platz 8 von rund 15 Teams (aus der Erinnerung, keine offizielle Liste im Repo). Die Werte um 96–97 % unten stammen vom kleinen Validation-Leaderboard und waren zu optimistisch.
+> **Endergebnis:** 90,08 % Macro-F1 auf den unabhängigen Final-Testdaten, Platz 8 von 14 Teams (Sieger: 93,08 %). Die Werte um 96–97 % unten stammen vom kleinen Validation-Leaderboard und waren zu optimistisch.
 
 Beitrag zum **TU Berlin Machine Learning Hackathon (12.12.2026)**: 180°-Fisheye-Bilder einer
 Himmelskamera werden einer von 7 Wolkenklassen zugeordnet. Wettbewerbsmetrik ist **Macro-F1**.
@@ -99,7 +99,7 @@ F1 pro Klasse (Standardmodell, Seed 42): 0 → 0,96 · 1 → 0,88 · 2 → 0,86 
 Am häufigsten verwechselt werden Stratocumulus (3) und Stratus (4), danach Stratocumulus und Cumulus (2)
 sowie Cirrus (5) und Clear sky (0). Zum Vergleich in demselben Protokoll: ResNet18 allein 0,828,
 ResNet18 + DINOv2 mit TTA ohne Physik (`alpha=2`) 0,899. Die Physik-Merkmale bringen in der CV also kaum
-messbaren Gewinn. Der Validation-Leaderboard-Wert lag deutlich über der CV. Das Final-Leaderboard auf neuen Testdaten (knapp über 90 %) gab aber der CV recht: Das kleine Validation-Leaderboard (175 Bilder) war zu optimistisch, siehe [`OVERVIEW.md`](OVERVIEW.md).
+messbaren Gewinn. Der Validation-Leaderboard-Wert lag deutlich über der CV. Das Final-Leaderboard auf neuen Testdaten (90,08 %) gab aber der CV recht: Das kleine Validation-Leaderboard (175 Bilder) war zu optimistisch, siehe [`OVERVIEW.md`](OVERVIEW.md).
 Konfusionsmatrix: `outputs/cv_metrics.json`, Lauf-Protokoll: `outputs/experiments.csv`.
 
 ## Weitere Experimente (gleiche Folds, Mittel über 3 Seeds, Rauschgrenze ≈ 0,015)

@@ -7,7 +7,7 @@ Written after the TU Berlin Machine Learning Hackathon on 12 December 2026.
 
 The slides from our pitch, updated after the final ranking ([PDF](docs/pitch_cumulus18.pdf)). Scroll through them for the overview. The sections below have the details.
 
-**The question.** Which of 7 cloud types does a sky photo show, and can we trust our own numbers? Final score on unseen data: about 90 %.
+**The question.** Which of 7 cloud types does a sky photo show, and can we trust our own numbers? Final score on unseen data: 90.08 %, rank 8 of 14.
 
 ![01-cover](docs/slides/01-cover.png)
 
@@ -27,7 +27,7 @@ The slides from our pitch, updated after the final ranking ([PDF](docs/pitch_cum
 
 ![05-experiments](docs/slides/05-experiments.png)
 
-**Pipeline 2, laptop GPU.** A teammate fine-tuned DINOv2 and ConvNeXt and let three models vote: 97.6 % on the validation leaderboard.
+**Pipeline 2, laptop GPU.** A teammate fine-tuned DINOv2 and ConvNeXt and let three models vote: 97.55 % on the validation leaderboard.
 
 ![06-gpu-pipeline](docs/slides/06-gpu-pipeline.png)
 
@@ -47,7 +47,7 @@ The slides from our pitch, updated after the final ranking ([PDF](docs/pitch_cum
 
 ![10-our-path](docs/slides/10-our-path.png)
 
-**The final result.** On unseen data every team dropped. Our own check (≈92 %) was much closer to the final score (≈90 %) than the leaderboard (96–98 %).
+**The final result.** On unseen data every team dropped. Our own check (≈92 %) was much closer to the final score (≈90 %) than the leaderboard (96–98 %). Officially: 90.08 %, rank 8 of 14.
 
 ![11-final-result](docs/slides/11-final-result.png)
 
@@ -88,9 +88,22 @@ Every step was measured with the same grouped cross-validation (CV).
 
 Sources: `outputs/*_compare.csv`, `outputs/experiments.csv`, `docs/pitch_cumulus18.pdf`.
 
-A teammate built a **second pipeline on a laptop GPU** (RTX 4060). It fine-tuned the last layers of DINOv2 and a ConvNeXt
-and let three models vote. On the validation leaderboard it reached up to **97.6 %**, with an own CV of 94.6 %.
-Its code and numbers are not in this repo. The values come from the teammate's report, as quoted in our pitch.
+### A second pipeline on a laptop GPU
+
+A teammate built a second pipeline in parallel, using PyTorch, timm and scikit-learn on an NVIDIA RTX 4060 laptop GPU (8 GB).
+It uses the RGBA alpha channel to find the valid sky circle, keeps the full hemisphere, and augments with rotations and reflections.
+The final submission averages the class probabilities of three models:
+
+| Model (weight) | Setup | Internal macro-F1 (5-fold OOF) |
+|---|---|---|
+| Fine-tuned DINOv2-Base, ViT-B/14 (50 %) | 224 px · 4 warm-up epochs with frozen backbone, then the last 4 transformer blocks fine-tuned for up to 18 epochs · CLS + masked patch features · differential learning rates, mixed precision · 8-way dihedral TTA | 94.48 % |
+| Fine-tuned ConvNeXt-Small (25 %) | 288 px · rotation/reflection augmentation · 8-way TTA | 92.94 % |
+| Frozen high-resolution fusion (25 %) | ConvNeXt-Small embeddings at 384 px + DINOv2-Base masked patch std features at 378 px · 4 rotations · linear classifier | 93.38 % (similarity-grouped CV: 92.23 %) |
+
+Path on the validation leaderboard: ResNet18 baseline 89.25 % → frozen DINOv2 with rotations 92.70 % → fine-tuned DINOv2 95.02 %
+→ three-way ensemble **97.55 %** (4th place on the validation leaderboard at that time). The ensemble's internal 5-fold OOF macro-F1 was 94.56 %.
+Its predictions are in `outputs/ens_3way_50_25_25_arith.csv`. The training code and checkpoints live in the teammate's own environment, not in this repo.
+The teammate also tried several resolutions, class weighting, SVM, logistic regression, cosine-weighted KNN and 221 hand-crafted physical and texture features.
 
 ### What helped
 
@@ -126,13 +139,12 @@ Its code and numbers are not in this repo. The values come from the teammate's r
 | | Macro-F1 |
 |---|---|
 | Our grouped CV, best CPU model | ≈ 0.92 |
-| Validation leaderboard | 95.9 % (CPU) · 97.6 % (GPU blend) |
-| **Final leaderboard, unseen data** | **just over 90 %** |
+| Validation leaderboard | 95.9 % (CPU) · 97.55 % (GPU blend) |
+| **Final leaderboard, unseen data** | **90.08 %**, rank 8 of 14 |
 
 - The **final score was close to our own CV and far below the validation leaderboard.** Every team dropped, and many
   final scores ended up close together. The winning team had 93.08 %. Ranks 4 to 13 lay between 89.5 % and 91.8 %.
-  We finished at roughly **rank 8 of about 15 teams**. Our exact final score and rank are from memory and are not
-  documented in this repo.
+  We finished at **rank 8 of 14 teams with 90.08 %**, 0.13 points ahead of rank 9 and 0.71 points behind rank 5.
 - **Our best final score came from an earlier submission (around 17:14).** Based on file times and commits, that was most likely
   the CPU soft-vote model (validation 0.9588, CV ≈ 0.92). This attribution is not confirmed by an official list.
   The later submissions looked better on the validation leaderboard, but they did not score better on the final data.
@@ -144,13 +156,13 @@ Its code and numbers are not in this repo. The values come from the teammate's r
 
 These notes come from the final pitches. Teams are anonymised.
 
-- **Frozen features and a fine-tuned blend.** One team used frozen DINOv2-base (224 px) and ConvNeXt-base (288 px) features with a
+- **Frozen features and a fine-tuned blend (the winning team, 93.08 %).** It used frozen DINOv2-base (224 px) and ConvNeXt-base (288 px) features with a
   class-balanced logistic regression. It trained on 8 rotated/flipped views and averaged 8 predictions, which gave 92.5 % CV.
   The team then blended its model (65 %) with an end-to-end fine-tuned DINOv2-small (35 %, 5 folds × 12 epochs) and chose the weights
   on out-of-fold predictions. Validation went from 96.0 % to 96.2 %. Their lessons: larger models, 448 px images on an H100 and
   pseudo-labelling did not beat the simpler model, and two different approaches combined beat either alone. This is close to our
   own path. The main differences were larger backbones and the full dihedral group of 8 views instead of our 4 rotations.
-- **Explainability with ablations.** One team had an EfficientNetV2-M in its final blend. It showed where the model looks and
+- **Explainability with ablations (rank 5, 90.79 %).** One team had an EfficientNetV2-M in its final blend. It showed where the model looks and
   tested what the model relies on:
   - Original images: 92.4 % macro-F1. Without colour: 87.7 %. With blurred texture: 74.8 %. With shuffled layout: 66.7 %.
     So **layout and texture matter more than colour**.
