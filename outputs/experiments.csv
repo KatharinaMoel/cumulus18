@@ -4,3 +4,4 @@ time,backbone,cv,model,f1_macro,f1_weighted
 2026-12-12T15:10:45,resnet18_rot4+dinov2_vits14_rot4,group100,logreg_alpha2_balanced,0.8993374976864265,0.9170102120515601
 2026-12-12T15:56:11,resnet18_rot4+dinov2_vits14_rot4+phys,group100,logreg_alpha32_balanced,0.9001168863739133,0.917887503582062
 2026-12-12T16:53:23,resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads,group100,logreg_alpha32_balanced,0.9019575584923015,0.9200761242145192
+2026-12-13T15:59:32,resnet18_rot4+dinov2_vits14_rot4+phys+dinov2_vits14_quads+resnet18_quads,group100,vote_alpha32_balanced,0.915235003259957,0.9300422861860435

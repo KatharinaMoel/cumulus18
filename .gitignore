@@ -1,6 +1,8 @@
-.venv/
+.venv
 .idea/
-data/
+data
 __pycache__/
 .env
+.env.*
 review/
+outputs/tiles_cache/

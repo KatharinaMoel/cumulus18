@@ -58,11 +58,14 @@ The dataset is **not** part of this repo. `skyclass_starter.ipynb` downloads it 
 ```bash
 python -m src.features   # embeddings per backbone → outputs/X_*.npy
 python -m src.physical   # physical sky features
+python -m src.tiles                         # DINOv2 quadrant embeddings
+TILE_BACKBONE=resnet18 python -m src.tiles  # ResNet18 quadrant embeddings
 python -m src.train      # grouped 5-fold CV, logs to outputs/experiments.csv
-python -m src.predict    # fit on all training data → outputs/submission_<backbone>.csv
+python -m src.predict    # fit on all training data → outputs/submission_<backbone>_vote.csv
 ```
 
-Variants are selected via environment variables, e.g. `BACKBONE=resnet18 ALPHA=2 python -m src.train`.
+Variants are selected via environment variables, e.g. `BACKBONE=resnet18 CLF=logreg ALPHA=2 python -m src.train`
+(`CLF=vote` is the default soft vote, `CLF=logreg` logistic regression only).
 
 ## Repository layout
 

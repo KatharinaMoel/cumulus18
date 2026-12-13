@@ -5,6 +5,7 @@ python -m src.submit outputs/submission_resnet18.csv --dry-run    # nur prüfen,
 
 Jeder erfolgreiche Upload zählt als eine der Abgaben (gewertet: beste der letzten 10).
 Das Team-Passwort kommt aus der Umgebungsvariable TEAM_PASSWORD oder aus der lokalen .env.
+outputs/leaderboard.csv ist nur lokal (nicht im Repo); der Schutz vor doppeltem Upload gilt pro Rechner.
 """
 import argparse
 import hashlib
@@ -29,7 +30,7 @@ def team_password() -> str:
     if not pw and env.exists():
         for line in env.read_text().splitlines():
             key, _, val = line.partition("=")
-            if key.strip() == "TEAM_PASSWORD":
+            if key.strip().removeprefix("export ").strip() == "TEAM_PASSWORD":
                 pw = val.strip().strip('"').strip("'")
     if not pw:
         sys.exit("TEAM_PASSWORD fehlt: als Umgebungsvariable setzen oder in .env eintragen.")
@@ -46,13 +47,30 @@ def check(df: pd.DataFrame) -> None:
             errs.append(f"{len(df)} Zeilen, erwartet {N_ROWS}")
         if not df[config.SUB_ID_COL].is_unique:
             errs.append("doppelte image_id")
-        if not df[config.SUB_PRED_COL].isin(list(config.CLASSES)).all():
+        if not pd.api.types.is_integer_dtype(df[config.SUB_PRED_COL]):
+            errs.append(f"Vorhersagen sind {df[config.SUB_PRED_COL].dtype}, erwartet ganze Zahlen (z. B. 3, nicht 3.0)")
+        elif not df[config.SUB_PRED_COL].isin(list(config.CLASSES)).all():
             errs.append("Vorhersagen außerhalb 0-6")
         sample = config.DATA_DIR / "sample_submission.csv"
-        if sample.exists() and set(pd.read_csv(sample)[config.SUB_ID_COL]) != set(df[config.SUB_ID_COL]):
+        if not sample.exists():
+            errs.append(f"{sample} fehlt, IDs nicht prüfbar")
+        elif set(pd.read_csv(sample)[config.SUB_ID_COL]) != set(df[config.SUB_ID_COL]):
             errs.append("IDs weichen von data/sample_submission.csv ab")
     if errs:
         sys.exit("Submission ungültig: " + "; ".join(errs))
+
+
+def fingerprint(df: pd.DataFrame) -> str:
+    """Prüfsumme der Vorhersagen unabhängig von der Zeilenreihenfolge."""
+    canon = df.sort_values(config.SUB_ID_COL).to_csv(index=False)
+    return hashlib.sha256(canon.encode()).hexdigest()[:12]
+
+
+def log_row(csv: Path, digest: str, val: float, note: str) -> None:
+    row = {"time": datetime.now().isoformat(timespec="seconds"), "file": csv.name, "sha256": digest,
+           "validation_macro_f1": val, "note": note}
+    pd.DataFrame([row]).to_csv(LEADERBOARD, mode="a", header=not LEADERBOARD.exists(), index=False)
+    print(f"-> eingetragen in {LEADERBOARD}")
 
 
 def main():
@@ -66,14 +84,15 @@ def main():
 
     df = pd.read_csv(a.csv)
     check(df)
-    digest = hashlib.sha256(df.to_csv(index=False).encode()).hexdigest()[:12]
+    digest = fingerprint(df)
+    legacy = hashlib.sha256(df.to_csv(index=False).encode()).hexdigest()[:12]  # Format älterer Einträge
     counts = df[config.SUB_PRED_COL].map(config.CLASSES).value_counts().to_dict()
     print(f"{a.csv}: {len(df)} Zeilen, gültig, sha256 {digest}\nVerteilung: {counts}")
 
     board = pd.read_csv(LEADERBOARD) if LEADERBOARD.exists() else pd.DataFrame()
     if len(board):
         print(f"Bisher eingetragen: {len(board)} Abgaben, beste Validierung {board['validation_macro_f1'].max():.4f}")
-        if digest in set(board["sha256"]) and not a.force:
+        if {digest, legacy} & set(board["sha256"]) and not a.force:
             sys.exit("Genau diese Vorhersagen sind schon hochgeladen (siehe leaderboard.csv). Abbruch, --force zum Erzwingen.")
     if a.dry_run:
         print("--dry-run: nichts hochgeladen.")
@@ -87,16 +106,19 @@ def main():
     try:
         res = r.json()
     except ValueError:
-        sys.exit(f"Server antwortete mit HTTP {r.status_code} ohne JSON. Ob die Abgabe zählt, auf der Website prüfen.")
+        res = None
     if not r.ok:
-        sys.exit(f"Abgabe fehlgeschlagen (HTTP {r.status_code}): {res.get('error', res)}")
-
-    val = float(res["validation"])
+        # Nur das Fehlerfeld ausgeben, nie die ganze Antwort (könnte die Anfrage spiegeln).
+        err = res.get("error") if isinstance(res, dict) else None
+        sys.exit(f"Abgabe fehlgeschlagen (HTTP {r.status_code}){': ' + str(err) if err else ''}")
+    try:
+        val = float(res["validation"])
+    except (TypeError, KeyError, ValueError):
+        # HTTP ok, aber kein Wert: Abgabe vermutlich verbraucht -> trotzdem eintragen, damit der Doppel-Schutz greift.
+        log_row(a.csv, digest, float("nan"), (a.note + " | ohne Validierungswert").strip(" |"))
+        sys.exit(f"HTTP {r.status_code}, aber keine Validierung in der Antwort. Ob die Abgabe zählt, auf der Website prüfen.")
     print(f"Validation Macro-F1: {val:.2%}")
-    row = {"time": datetime.now().isoformat(timespec="seconds"), "file": a.csv.name, "sha256": digest,
-           "validation_macro_f1": val, "note": a.note}
-    pd.DataFrame([row]).to_csv(LEADERBOARD, mode="a", header=not LEADERBOARD.exists(), index=False)
-    print(f"-> eingetragen in {LEADERBOARD}")
+    log_row(a.csv, digest, val, a.note)
 
 
 if __name__ == "__main__":

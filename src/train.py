@@ -33,16 +33,18 @@ ALPHA = float(os.environ.get("ALPHA", 32))  # Regularisierung (= 1/C); 32 = eing
 CLF = os.environ.get("CLF", "vote")  # "vote" (Standard, Leaderboard 0,9588) = Soft-Voting LogReg + SVM (RBF, C=3); "logreg" = nur LogReg
 
 
-def make_model():
+def make_model(clf=None):
+    """clf überschreibt CLF, z. B. "logreg" für Skripte, die sample_weight brauchen (selftrain.py)."""
+    clf = clf or CLF
     lr = make_pipeline(StandardScaler(),
                        LogisticRegression(max_iter=3000, alpha=ALPHA, class_weight="balanced"))
-    if CLF == "logreg":
+    if clf == "logreg":
         return lr
-    if CLF == "vote":  # CV 0,916 gegenüber 0,910 (3 Seeds, outputs/clf_compare.csv), unter der Rauschgrenze
+    if clf == "vote":  # CV 0,916 gegenüber 0,910 (3 Seeds, outputs/clf_compare.csv), unter der Rauschgrenze
         svc = make_pipeline(StandardScaler(), SVC(C=3, kernel="rbf", class_weight="balanced",
                                                   probability=True, random_state=0))
         return VotingClassifier([("lr", lr), ("svc", svc)], voting="soft")
-    raise ValueError(f"CLF={CLF!r}")
+    raise ValueError(f"CLF={clf!r}")
 
 
 def main():

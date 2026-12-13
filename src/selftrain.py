@@ -7,6 +7,8 @@ vergibt Pseudo-Labels an die 352 ungelabelten Bilder (nur Embeddings, keine echt
 die sicheren (max. Wahrscheinlichkeit >= Schwelle) kommen mit Gewicht w ins Training.
 Gewertet wird auf dem zurückgehaltenen Fold. Gleiche Folds/Seeds wie src.compare_tiles.
 Unterschiede unter ~0,015 Macro-F1 gelten als Rauschen.
+Klassifikator ist immer die logistische Regression (CLF wird ignoriert), weil nur sie die
+Gewichte der Pseudo-Labels (sample_weight) annimmt; so entstand auch selftrain_compare.csv.
 """
 import numpy as np
 import pandas as pd
@@ -26,7 +28,7 @@ VARIANTS = [None, (0.95, 1.0, 1), (0.9, 1.0, 1), (0.8, 1.0, 1), (0.9, 0.5, 1), (
 
 def self_train(X, y, U, variant):
     """Fit mit Pseudo-Labels; gibt (Modell, Anzahl genutzter U-Bilder) zurück."""
-    model = make_model().fit(X, y)
+    model = make_model("logreg").fit(X, y)
     if variant is None:
         return model, 0
     thr, w, rounds = variant
@@ -38,7 +40,7 @@ def self_train(X, y, U, variant):
         Xa = np.vstack([X, U[sure]])
         ya = np.concatenate([y, model.classes_[proba[sure].argmax(1)]])
         sw = np.concatenate([np.ones(len(y)), np.full(n_used, w)])
-        model = make_model().fit(Xa, ya, logisticregression__sample_weight=sw)
+        model = make_model("logreg").fit(Xa, ya, logisticregression__sample_weight=sw)
     return model, n_used
 
 
