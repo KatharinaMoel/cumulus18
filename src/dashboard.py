@@ -199,7 +199,10 @@ def main():
 
     key = os.environ.get("LIGHTNINGCHART_KEY", "").strip()
     if not key:
-        sys.exit("LIGHTNINGCHART_KEY ist nicht gesetzt. Z. B.: set -a; . ./.env; set +a")
+        # Getestet 13.12.2026: ohne Schlüssel zeigt der Browser nur
+        # "License key validation failed: License key not supplied".
+        sys.exit("LIGHTNINGCHART_KEY ist nicht gesetzt; ohne Lizenz rendert LightningChart nichts.\n"
+                 "Setzen z. B. mit: set -a; . ./.env; set +a")
 
     import lightningchart as lc
     lc.set_license(key)
@@ -216,6 +219,7 @@ def main():
 
     start = time.time()
     db.open(method="browser", live=True)
+    print(f"Dashboard-URL: http://127.0.0.1:{db.instance.server_port}/?id={db.instance.id}")
     if not args.ohne_screenshots:
         time.sleep(4)  # Rendering abwarten
         for name, chart in charts.items():
